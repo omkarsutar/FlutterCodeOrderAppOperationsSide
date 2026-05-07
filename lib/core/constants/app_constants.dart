@@ -21,4 +21,6 @@ class AppConstants {
 
   static const String webAppHashUrlRetailerApp =
       '$baseUrlProdRetailerApp$appPathRetailerApp/#';
+
+  static const String mobileRedirectUri = 'com.orderzapp.operations://login-callback';
 }

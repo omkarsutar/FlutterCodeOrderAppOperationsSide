@@ -7,9 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-
-// Conditional import to handle web-specific functionality safely
-import 'dart:html' as html if (dart.library.io) 'dart:io';
+import '../../../../core/utils/file_save_helper.dart';
 
 class PurchaseOrderSharePreviewPage extends StatefulWidget {
   final ModelPurchaseOrder entity;
@@ -47,12 +45,10 @@ class _PurchaseOrderSharePreviewPageState
       if (kIsWeb) {
         // For Web/PWA, sharing files via Share API is often unreliable or unsupported.
         // A common and robust PWA pattern is to download the image.
-        final blob = html.Blob([pngBytes]);
-        final url = html.Url.createObjectUrlFromBlob(blob);
-        html.AnchorElement(href: url)
-          ..setAttribute("download", fileName)
-          ..click();
-        html.Url.revokeObjectUrl(url);
+        await UniversalFileSaver.saveAndDownloadFile(
+          bytes: pngBytes,
+          fileName: fileName,
+        );
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
