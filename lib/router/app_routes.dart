@@ -6,6 +6,8 @@
 /// - Path parameter building (e.g., /shops/:id → /shops/123)
 /// - Type-safe route definitions
 
+library;
+
 class AppRoute {
   /// Auth & Root Routes
   static const String welcome = '/';

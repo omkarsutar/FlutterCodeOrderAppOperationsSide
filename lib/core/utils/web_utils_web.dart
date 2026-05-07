@@ -1,17 +1,18 @@
 // ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
+import 'package:web/web.dart' as web;
 
-String getHref() => html.window.location.href;
-String getHash() => html.window.location.hash;
+String getHref() => web.window.location.href;
+String getHash() => web.window.location.hash;
 
 void replaceState(dynamic data, String title, String url) {
-  html.window.history.replaceState(data, title, url);
+  web.window.history.replaceState(data, title, url);
 }
 
 MemoryInfo? getMemoryInfo() {
   try {
-    // ignore: undefined_prefixed_name
-    final memory = (html.window.performance as dynamic).memory;
+    final performance = web.window.performance;
+    // Note: performance.memory is non-standard but often available in Chromium
+    final memory = (performance as dynamic).memory;
     if (memory != null) {
       return MemoryInfo(
         memory.usedJSHeapSize.toDouble(),

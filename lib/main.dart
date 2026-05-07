@@ -109,7 +109,7 @@ void main() async {
   ErrorWidget.builder = (FlutterErrorDetails details) {
     return SelectableText(
       details.exceptionAsString(),
-      style: const TextStyle(color: const Color(0xFFE53935), fontSize: 14),
+      style: const TextStyle(color: Color(0xFFE53935), fontSize: 14),
     );
   };
 
@@ -269,8 +269,9 @@ class RetailerShopLinkChangeDetector extends ConsumerWidget {
       AsyncValue<List<ModelRetailerShopLink>>
     >(retailerShopLinksStreamProvider, (previous, next) {
       // Only proceed if both previous and next have data
-      if (previous == null || next == null) return;
-      if (!previous.hasValue || !next.hasValue) return;
+      if (previous == null || !previous.hasValue || !next.hasValue) {
+        return;
+      }
 
       final previousLinks = previous.value!;
       final currentLinks = next.value!;

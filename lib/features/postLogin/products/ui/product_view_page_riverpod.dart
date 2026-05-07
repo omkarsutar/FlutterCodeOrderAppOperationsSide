@@ -159,7 +159,7 @@ class ProductViewPageRiverpod extends ConsumerWidget {
       child: Container(
         width: double.infinity,
         height: 300,
-        decoration: BoxDecoration(color: Colors.white),
+        decoration: const BoxDecoration(color: Colors.white),
         child: Image.network(
           photoUrl,
           fit: BoxFit.contain,
@@ -205,8 +205,8 @@ class ProductViewPageRiverpod extends ConsumerWidget {
                           Matrix4.identity()) {
                         transformationController.value = Matrix4.identity();
                       } else {
-                        transformationController.value = Matrix4.identity()
-                          ..scale(2.5);
+                        // Zoom in on double tap
+                        transformationController.value = Matrix4.diagonal3Values(2.5, 2.5, 1.0);
                       }
                     },
                     child: InteractiveViewer(
@@ -262,7 +262,7 @@ class ProductViewPageRiverpod extends ConsumerWidget {
     final isInitialized = ref.watch(rbacInitializationProvider);
     final rbacService = ref.watch(rbacServiceProvider);
 
-    final rbacModule = 'product';
+    const rbacModule = 'product';
     final canUpdate = isInitialized && rbacService.canUpdate(rbacModule);
     final canDelete = isInitialized && rbacService.canDelete(rbacModule);
 

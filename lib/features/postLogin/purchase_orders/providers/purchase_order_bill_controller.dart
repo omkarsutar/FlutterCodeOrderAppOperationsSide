@@ -124,9 +124,13 @@ class PurchaseOrderBillController
       final fileName =
           'purchase_orders_bill_${DateTime.now().millisecondsSinceEpoch}.pdf';
 
-      await _handlePdfOutput(context, pdfBytes, fileName);
+      if (context.mounted) {
+        await _handlePdfOutput(context, pdfBytes, fileName);
+      }
     } catch (e) {
-      _showError(context, 'Error generating Bill PDF: $e');
+      if (context.mounted) {
+        _showError(context, 'Error generating Bill PDF: $e');
+      }
     } finally {
       state = state.copyWith(isGenerating: false);
     }
@@ -151,9 +155,13 @@ class PurchaseOrderBillController
       final fileName =
           'collection_sheet_${DateTime.now().millisecondsSinceEpoch}.pdf';
 
-      await _handlePdfOutput(context, pdfBytes, fileName);
+      if (context.mounted) {
+        await _handlePdfOutput(context, pdfBytes, fileName);
+      }
     } catch (e) {
-      _showError(context, 'Error generating Collection Sheet: $e');
+      if (context.mounted) {
+        _showError(context, 'Error generating Collection Sheet: $e');
+      }
     } finally {
       state = state.copyWith(isGenerating: false);
     }
@@ -173,7 +181,9 @@ class PurchaseOrderBillController
           bytes: pdfBytes,
           fileName: fileName,
         );
-        _showInfo(context, 'Printing plugin error. PDF downloaded instead.');
+        if (context.mounted) {
+          _showInfo(context, 'Printing plugin error. PDF downloaded instead.');
+        }
       } else {
         rethrow;
       }

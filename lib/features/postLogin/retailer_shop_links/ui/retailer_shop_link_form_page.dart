@@ -472,7 +472,7 @@ class _RetailerShopLinkFormPageState<T>
       }).toList();
 
       return DropdownButtonFormField<String>(
-        value: _dropdownValues[field.name] ?? items.firstOrNull?.value,
+        initialValue: _dropdownValues[field.name] ?? items.firstOrNull?.value,
         decoration: InputDecoration(
           labelText: field.label,
           border: const OutlineInputBorder(),
@@ -527,7 +527,7 @@ class _RetailerShopLinkFormPageState<T>
     }
 
     return DropdownButtonFormField<String>(
-      value: safeCurrentValue,
+      initialValue: safeCurrentValue,
       decoration: InputDecoration(
         labelText: field.label,
         border: const OutlineInputBorder(),

@@ -15,7 +15,6 @@ import 'purchase_order_list_tile.dart';
 import 'purchase_order_bill_page.dart';
 import '../../cart/providers/cart_controller.dart';
 import 'purchase_order_delivery_selectable_page.dart';
-import '../../po_items/po_item_barrel.dart';
 
 /// Custom Purchase Order List Page - Riverpod & JSON based
 ///
@@ -336,20 +335,7 @@ class _PurchaseOrderListPageRiverpodState
     );
   }
 
-  Future<void> _navigateToPOItems(ModelPurchaseOrder displayListItem) async {
-    if (displayListItem.poId != null) {
-      await GoRouter.of(context).pushNamed(
-        PoItemsRoutesJson.listRouteName,
-        queryParameters: {'po_id': displayListItem.poId!},
-      );
 
-      ref
-          .read(
-            purchaseOrderListControllerProvider('purchaseOrderList').notifier,
-          )
-          .refreshData();
-    }
-  }
 
   Widget _buildFilterPills(
     ThemeData theme,
@@ -358,7 +344,7 @@ class _PurchaseOrderListPageRiverpodState
   ) {
     final statuses = ['All', 'pending', 'confirmed', 'delivered', 'cancelled'];
 
-    return Container(
+    return SizedBox(
       height: 50,
       child: ListView.builder(
         controller: _filterScrollController,

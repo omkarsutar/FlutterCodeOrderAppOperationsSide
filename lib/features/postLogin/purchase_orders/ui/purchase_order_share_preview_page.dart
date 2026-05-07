@@ -131,11 +131,11 @@ class _PurchaseOrderSharePreviewPageState
                             // Main Info Card
                             Card(
                               elevation: 20,
-                              shadowColor: Colors.black.withOpacity(0.5),
+                              shadowColor: Colors.black.withValues(alpha: 0.5),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(32),
                                 side: BorderSide(
-                                  color: Colors.white.withOpacity(0.2),
+                                  color: Colors.white.withValues(alpha: 0.2),
                                   width: 1,
                                 ),
                               ),
@@ -201,7 +201,7 @@ class _PurchaseOrderSharePreviewPageState
                                     Divider(
                                       color: const Color(
                                         0xFF4A148C,
-                                      ).withOpacity(0.1),
+                                      ).withValues(alpha: 0.1),
                                       thickness: 2,
                                     ),
 
@@ -254,10 +254,10 @@ class _PurchaseOrderSharePreviewPageState
                                     vertical: 10,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.15),
+                                    color: Colors.white.withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
-                                      color: Colors.white.withOpacity(0.3),
+                                      color: Colors.white.withValues(alpha: 0.3),
                                     ),
                                   ),
                                   child: Text(
@@ -282,7 +282,7 @@ class _PurchaseOrderSharePreviewPageState
                                     letterSpacing: 2.5,
                                     shadows: [
                                       Shadow(
-                                        color: Colors.black.withOpacity(0.3),
+                                        color: Colors.black.withValues(alpha: 0.3),
                                         blurRadius: 10,
                                         offset: const Offset(0, 4),
                                       ),
@@ -322,7 +322,7 @@ class _PurchaseOrderSharePreviewPageState
                   // Close button (Left)
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: IconButton(
@@ -338,7 +338,7 @@ class _PurchaseOrderSharePreviewPageState
                   // Share Button (Screenshot - Right)
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: IconButton(
@@ -368,7 +368,7 @@ class _PurchaseOrderSharePreviewPageState
         borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
+            color: Colors.black.withValues(alpha: 0.3),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),

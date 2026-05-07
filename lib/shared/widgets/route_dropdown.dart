@@ -42,7 +42,7 @@ class _RouteDropdownState extends ConsumerState<RouteDropdown> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: DropdownButtonFormField<String>(
               isExpanded: true,
-              value: null,
+              initialValue: null,
               decoration: _buildDecoration(theme),
               items: const [],
               onChanged: null,
@@ -77,7 +77,7 @@ class _RouteDropdownState extends ConsumerState<RouteDropdown> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: DropdownButtonFormField<String>(
             isExpanded: true,
-            value: safeInitialValue,
+            initialValue: safeInitialValue,
             decoration: _buildDecoration(theme),
             icon: Icon(
               Icons.keyboard_arrow_down_rounded,

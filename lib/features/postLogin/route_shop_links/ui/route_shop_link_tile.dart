@@ -19,7 +19,7 @@ class RouteShopLinkListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    String _formatTs(dynamic v) {
+    String formatTs(dynamic v) {
       if (v == null) return '';
       if (v is DateTime) return formatTimestamp(v);
       if (v is String) {
@@ -48,10 +48,7 @@ class RouteShopLinkListTile extends StatelessWidget {
             ?.toString() ??
         '-';
 
-    final createdAt = _formatTs(
-      adapter.getFieldValue(entity, ModelRouteShopLinkFields.createdAt),
-    );
-    final updatedAt = _formatTs(
+    final updatedAt = formatTs(
       adapter.getFieldValue(entity, ModelRouteShopLinkFields.updatedAt),
     );
 

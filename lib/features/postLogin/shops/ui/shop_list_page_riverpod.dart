@@ -6,7 +6,6 @@ import 'package:flutter_supabase_order_app_mobile/core/models/entity_meta.dart';
 import 'package:flutter_supabase_order_app_mobile/core/services/entity_service.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/entity_page/entity_page_barrel.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/shops/providers/shop_list_view_logic.dart';
-import 'package:flutter_supabase_order_app_mobile/features/postLogin/shops/providers/shop_list_controller.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/shops/providers/shop_list_page_logic.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/shops/shop_barrel.dart';
 import 'package:flutter_supabase_order_app_mobile/shared/widgets/shared_widget_barrel.dart';
@@ -245,13 +244,13 @@ class _ShopListPageRiverpodState extends ConsumerState<ShopListPageRiverpod> {
             Icon(
               Icons.inbox_outlined,
               size: 64,
-              color: theme.colorScheme.onSurface.withOpacity(0.3),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
               'No ${widget.entityMeta.entityNamePluralLower} found',
               style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withOpacity(0.6),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
               ),
             ),
           ],

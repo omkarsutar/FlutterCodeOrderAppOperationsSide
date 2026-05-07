@@ -222,7 +222,7 @@ class _PermissionRow extends StatelessWidget {
         child: Switch(
           value: value,
           onChanged: (newValue) => _update(context, field, newValue),
-          activeColor: Theme.of(context).colorScheme.primary,
+          activeThumbColor: Theme.of(context).colorScheme.primary,
         ),
       ),
     );

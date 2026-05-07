@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/po_items/po_item_barrel.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/purchase_orders/purchase_order_barrel.dart';
@@ -377,7 +378,7 @@ class ShopServiceImpl extends ForeignKeyAwareService<ModelShop> {
 
   /// Fetches a simplified list of shops with only id and name for dropdowns
   Future<List<Map<String, dynamic>>> getShopsForDropdown() async {
-    print("inside getShopsForDropdown()");
+    debugPrint("inside getShopsForDropdown()");
     try {
       final response = await client
           .from(ModelShopFields.table)
