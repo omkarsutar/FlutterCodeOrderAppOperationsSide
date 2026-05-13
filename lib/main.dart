@@ -15,7 +15,7 @@ import 'package:flutter_supabase_order_app_mobile/features/postLogin/po_collecti
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/retailer_shop_links/retailer_shop_link_barrel.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:html' as html show window;
+import 'core/utils/web_utils.dart' as web_utils;
 import 'core/config/supabase_config.dart';
 import 'core/globals.dart';
 import 'core/providers/auth_providers.dart';
@@ -57,7 +57,7 @@ void main() async {
   // Extract and store utm_source from URL parameters on web
   if (const bool.fromEnvironment('dart.library.html') == true) {
     try {
-      final uri = Uri.parse(html.window.location.href);
+      final uri = Uri.parse(web_utils.getHref());
       final utmSource = uri.queryParameters['utm_source'];
       if (utmSource != null && utmSource.isNotEmpty) {
         // Translate numeric characters to letters
@@ -70,13 +70,12 @@ void main() async {
       // Memory Diagnostic Logger
       Stream.periodic(const Duration(seconds: 10)).listen((_) {
         try {
-          // ignore: undefined_prefixed_name
-          final memory = (html.window.performance as dynamic).memory;
-          if (memory != null) {
-            final used = (memory.usedJSHeapSize / 1024 / 1024).toStringAsFixed(
+          final memoryInfo = web_utils.getMemoryInfo();
+          if (memoryInfo != null) {
+            final used = (memoryInfo.usedJSHeapSize / 1024 / 1024).toStringAsFixed(
               2,
             );
-            final limit = (memory.jsHeapSizeLimit / 1024 / 1024)
+            final limit = (memoryInfo.jsHeapSizeLimit / 1024 / 1024)
                 .toStringAsFixed(2);
             debugPrint('--- MEMORY DIAGNOSTIC ---');
             debugPrint('JS Heap Used: $used MB / $limit MB');
@@ -110,7 +109,7 @@ void main() async {
   ErrorWidget.builder = (FlutterErrorDetails details) {
     return SelectableText(
       details.exceptionAsString(),
-      style: const TextStyle(color: const Color(0xFFE53935), fontSize: 14),
+      style: const TextStyle(color: Color(0xFFE53935), fontSize: 14),
     );
   };
 
@@ -270,8 +269,9 @@ class RetailerShopLinkChangeDetector extends ConsumerWidget {
       AsyncValue<List<ModelRetailerShopLink>>
     >(retailerShopLinksStreamProvider, (previous, next) {
       // Only proceed if both previous and next have data
-      if (previous == null || next == null) return;
-      if (!previous.hasValue || !next.hasValue) return;
+      if (previous == null || !previous.hasValue || !next.hasValue) {
+        return;
+      }
 
       final previousLinks = previous.value!;
       final currentLinks = next.value!;

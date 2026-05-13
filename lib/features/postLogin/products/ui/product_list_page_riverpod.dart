@@ -231,8 +231,7 @@ class _ProductListPageRiverpodState<T>
                   height: 1.1,
                 ),
               ),
-            )
-            .toList(),
+            ),
         const SizedBox(height: 2),
         Text(
           value,

@@ -196,15 +196,17 @@ class PurchaseOrderBillPage extends ConsumerWidget {
                                   splitPreference:
                                       billState.splitPreferences[order.poId],
                                   onSelectionChanged: (val) {
-                                    if (order.poId != null)
+                                    if (order.poId != null) {
                                       controller.toggleSelection(order.poId!);
+                                    }
                                   },
                                   onSplitChanged: (val) {
-                                    if (order.poId != null)
+                                    if (order.poId != null) {
                                       controller.setSplitPreference(
                                         order.poId!,
                                         val ?? true,
                                       );
+                                    }
                                   },
                                 ),
                               ],

@@ -84,24 +84,25 @@ class PdfDataProcessor {
 
       final int currentMaxItems = shouldSplit
           ? maxItemsPerCard
-          : (items.length > 0 ? items.length : 1);
+          : (items.isNotEmpty ? items.length : 1);
 
-      // 2. Split into parts based on currentMaxItems
-      final int totalParts = (items.length / currentMaxItems).ceil();
-      for (int p = 0; p < totalParts; p++) {
-        final start = p * currentMaxItems;
-        final end = (start + currentMaxItems) > items.length
-            ? items.length
-            : start + currentMaxItems;
-        cardParts.add(
-          OrderCardPart(
-            order: order,
-            items: items.sublist(start, end),
-            partIndex: p + 1,
-            totalParts: totalParts,
-            globalIndex: i + 1,
-          ),
-        );
+      if (items.isNotEmpty) {
+        final totalParts = (items.length / currentMaxItems).ceil();
+        for (int p = 0; p < totalParts; p++) {
+          final start = p * currentMaxItems;
+          final end = (start + currentMaxItems) > items.length
+              ? items.length
+              : start + currentMaxItems;
+          cardParts.add(
+            OrderCardPart(
+              order: order,
+              items: items.sublist(start, end),
+              partIndex: p + 1,
+              totalParts: totalParts,
+              globalIndex: i + 1,
+            ),
+          );
+        }
       }
     }
 

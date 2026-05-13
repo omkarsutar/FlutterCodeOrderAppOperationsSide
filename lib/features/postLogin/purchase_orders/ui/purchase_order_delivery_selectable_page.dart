@@ -183,7 +183,7 @@ class _OrderItemsTable extends ConsumerWidget {
                   ),
                 ],
               );
-            }).toList(),
+            }),
           ],
         );
       },

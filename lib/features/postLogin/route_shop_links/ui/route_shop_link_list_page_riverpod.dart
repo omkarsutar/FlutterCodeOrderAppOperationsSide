@@ -260,17 +260,19 @@ class _RouteShopLinkListPageRiverpodState
                                 onReorder: (oldIndex, newIndex) => controller
                                     .reorder(oldIndex, newIndex, widget.idField)
                                     .catchError((e) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Failed to reorder: $e',
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Failed to reorder: $e',
+                                            ),
+                                            backgroundColor:
+                                                theme.colorScheme.error,
                                           ),
-                                          backgroundColor:
-                                              theme.colorScheme.error,
-                                        ),
-                                      );
+                                        );
+                                      }
                                     }),
                                 itemBuilder: (context, index) {
                                   final entity = filteredEntities[index];

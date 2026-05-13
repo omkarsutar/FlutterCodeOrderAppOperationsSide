@@ -13,13 +13,12 @@ import '../providers/purchase_order_list_controller.dart';
 import '../providers/purchase_order_providers.dart';
 import 'purchase_order_list_tile.dart';
 import '../../cart/providers/cart_controller.dart';
-import '../../po_items/po_item_barrel.dart';
 
 /// Custom Purchase Order List Page - Riverpod & JSON based
 ///
 /// Single Responsibility: Display purchase orders with search, filtering, and navigation.
 /// Focuses only on presentation and user interaction, delegating state management to Riverpod.
-class PurchaseOrderListByShopID extends ConsumerStatefulWidget {
+class PurchaseOrderListByShopId extends ConsumerStatefulWidget {
   final EntityMeta entityMeta;
   final String idField;
   final List<FieldConfig> fieldConfigs;
@@ -30,7 +29,7 @@ class PurchaseOrderListByShopID extends ConsumerStatefulWidget {
   final List<String>? searchFields;
   final SortingConfig? initialSorting;
 
-  const PurchaseOrderListByShopID({
+  const PurchaseOrderListByShopId({
     super.key,
     required this.entityMeta,
     required this.idField,
@@ -44,12 +43,12 @@ class PurchaseOrderListByShopID extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<PurchaseOrderListByShopID> createState() =>
-      _PurchaseOrderListByShopIDState();
+  ConsumerState<PurchaseOrderListByShopId> createState() =>
+      _PurchaseOrderListByShopIdState();
 }
 
-class _PurchaseOrderListByShopIDState
-    extends ConsumerState<PurchaseOrderListByShopID> {
+class _PurchaseOrderListByShopIdState
+    extends ConsumerState<PurchaseOrderListByShopId> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -322,18 +321,5 @@ class _PurchaseOrderListByShopIDState
     );
   }
 
-  Future<void> _navigateToPOItems(ModelPurchaseOrder displayListItem) async {
-    if (displayListItem.poId != null) {
-      await GoRouter.of(context).pushNamed(
-        PoItemsRoutesJson.listRouteName,
-        queryParameters: {'po_id': displayListItem.poId!},
-      );
 
-      ref
-          .read(
-            purchaseOrderListControllerProvider('purchaseOrderList').notifier,
-          )
-          .refreshData();
-    }
-  }
 }

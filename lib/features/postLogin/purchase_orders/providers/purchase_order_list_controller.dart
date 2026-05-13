@@ -199,8 +199,9 @@ class PurchaseOrderListController
           if (routeName?.contains(query) ?? false) return true;
 
           if (po.status?.toLowerCase().contains(query) ?? false) return true;
-          if (po.userComment?.toLowerCase().contains(query) ?? false)
+          if (po.userComment?.toLowerCase().contains(query) ?? false) {
             return true;
+          }
         }
 
         return false;
@@ -212,7 +213,8 @@ class PurchaseOrderListController
 
   /// Refreshes the purchase orders data
   Future<void> refreshData() async {
-    await ref.refresh(purchaseOrdersStreamProvider.future);
+    ref.invalidate(purchaseOrdersStreamProvider);
+    await ref.read(purchaseOrdersStreamProvider.future);
   }
 
   /// Clears the search query

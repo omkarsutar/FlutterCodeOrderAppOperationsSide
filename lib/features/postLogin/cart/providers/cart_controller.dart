@@ -7,7 +7,6 @@ import 'cart_view_logic.dart';
 import 'package:flutter_supabase_order_app_mobile/core/providers/core_providers.dart';
 import 'package:flutter_supabase_order_app_mobile/router/app_routes.dart';
 import '../../purchase_orders/purchase_order_barrel.dart';
-import '../../po_items/providers/po_item_providers.dart';
 import '../../po_items/po_item_barrel.dart';
 import '../../../../core/utils/dialogs.dart';
 import '../../../../core/providers/localization_provider.dart';
@@ -76,7 +75,7 @@ class CartController {
             confirmColor: Colors.green,
           );
 
-          if (confirm == true) {
+          if (confirm == true && context.mounted) {
             final viewData = ref.read(cartViewLogicProvider);
             await placeOrder(context, viewData, isPending: true);
           }
@@ -164,7 +163,7 @@ class CartController {
       confirmColor: Colors.green,
     );
 
-    if (confirm == true) {
+    if (confirm == true && context.mounted) {
       await placeOrder(context, viewData);
     }
   }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_supabase_order_app_mobile/core/utils/json_utils.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/config/field_config.dart';
@@ -99,8 +98,9 @@ class RetailerShopLinkViewPageRiverpod<T> extends ConsumerWidget {
     FieldConfig field,
     dynamic value,
   ) {
-    if (value == null || value.toString().isEmpty)
+    if (value == null || value.toString().isEmpty) {
       return const SizedBox.shrink();
+    }
 
     // Build the display value with prefix/suffix
     String displayValue = value.toString();

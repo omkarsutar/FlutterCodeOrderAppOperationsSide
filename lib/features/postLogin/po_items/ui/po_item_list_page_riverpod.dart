@@ -108,7 +108,7 @@ class _PoItemListPageRiverpodState
                           const SizedBox(height: 16),
                           ElevatedButton(
                             onPressed: () {
-                              ref.refresh(
+                              ref.invalidate(
                                 poItemListControllerProvider(widget.poId),
                               );
                             },

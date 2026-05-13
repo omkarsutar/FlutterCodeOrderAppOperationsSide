@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'ui/purchase_order_list_byShopID.dart';
+import 'ui/purchase_order_list_by_shop_id.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/models/route_permission.dart';
@@ -68,7 +68,7 @@ class PurchaseOrdersRoutesJson {
         final filterShopId = state.uri.queryParameters['filterShopId'];
 
         if (filterShopId != null) {
-          return PurchaseOrderListByShopID(
+          return PurchaseOrderListByShopId(
             entityMeta: _config.entityMeta,
             idField: _config.table.idField,
             fieldConfigs: _config.fields,

@@ -22,8 +22,9 @@ class BillPoItemSummaryCard extends ConsumerWidget {
         ),
       ),
       data: (groups) {
-        if (groups.isEmpty)
+        if (groups.isEmpty) {
           return const SliverToBoxAdapter(child: SizedBox.shrink());
+        }
 
         return SliverToBoxAdapter(
           child: Container(

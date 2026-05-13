@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_supabase_order_app_mobile/core/utils/json_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -169,8 +168,9 @@ class UserViewPageRiverpod<T> extends ConsumerWidget {
     FieldConfig field,
     dynamic value,
   ) {
-    if (value == null || value.toString().isEmpty)
+    if (value == null || value.toString().isEmpty) {
       return const SizedBox.shrink();
+    }
 
     final isPhone = _isPhoneField(field.name);
     final isLocation = _isLocationUrlField(field.name, value.toString());
@@ -303,7 +303,7 @@ class UserViewPageRiverpod<T> extends ConsumerWidget {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: CustomAppBar(
-        title: 'View max ${entityMeta.entityName}',
+        title: 'View ${entityMeta.entityName}',
         showBack: true,
         actions: [
           // Edit button - only show if user has update permission

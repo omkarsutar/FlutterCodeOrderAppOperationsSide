@@ -3,7 +3,7 @@ import 'package:flutter_supabase_order_app_mobile/core/constants/app_constants.d
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'dart:html' as html;
+import '../utils/web_utils.dart' as web_utils;
 import '../providers/user_profile_state_provider.dart';
 
 import '../../router/app_router.dart';
@@ -22,12 +22,11 @@ class AuthService {
 
   /// Sign in with Google and load user profile
   Future<void> signInWithGoogle() async {
-    final redirectUri = kReleaseMode
-        ? AppConstants.webAppProdUrl
-        : AppConstants.webAppLocalUrl;
-    /* final redirectUri = kReleaseMode
-        ? 'https://omkarsutar.github.io/OrderAppOperationsV01/'
-        : 'http://localhost:3000/OrderAppOperationsV01/'; */
+    final redirectUri = kIsWeb
+        ? (kReleaseMode
+            ? AppConstants.webAppProdUrl
+            : AppConstants.webAppLocalUrl)
+        : AppConstants.mobileRedirectUri;
 
     try {
       await _client.auth.signInWithOAuth(
@@ -52,11 +51,11 @@ class AuthService {
         case AuthChangeEvent.signedIn:
           if (kIsWeb) {
             // Clean up URL query parameters (code, state, etc.) after Google login redirect
-            final currentUrl = html.window.location.href;
+            final currentUrl = web_utils.getHref();
             if (currentUrl.contains('?')) {
               final newUrl =
-                  currentUrl.split('?')[0] + html.window.location.hash;
-              html.window.history.replaceState(null, '', newUrl);
+                  currentUrl.split('?')[0] + web_utils.getHash();
+              web_utils.replaceState(null, '', newUrl);
               debugPrint('AuthService: Cleaned up URL parameters');
             }
           }
