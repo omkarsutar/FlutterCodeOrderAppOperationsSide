@@ -17,6 +17,8 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+
 import '../core/providers/core_providers.dart';
 import '../core/providers/user_profile_state_provider.dart';
 
@@ -78,9 +80,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       // --- Pending Order Redirect (High Priority) ---
       if (isLoggedIn && (isAuthPage || isAtRoot)) {
         final prefs = await SharedPreferences.getInstance();
-        final hasPendingOrder = prefs.containsKey('pending_order');
+        final pendingOrderJson = prefs.getString('pending_order');
+        var hasPendingOrder = false;
+
+        if (pendingOrderJson != null) {
+          try {
+            final decoded = json.decode(pendingOrderJson);
+            hasPendingOrder = decoded is List && decoded.isNotEmpty;
+          } catch (_) {
+            await prefs.remove('pending_order');
+            await prefs.remove('order_metadata');
+            hasPendingOrder = false;
+          }
+        }
+
         debugPrint(
-          '[AppRouter] Checking for pending order in router: $hasPendingOrder',
+          '[AppRouter] Checking for valid pending order in router: $hasPendingOrder',
         );
         if (hasPendingOrder) {
           debugPrint('AppRouter: Pending order found -> Redirecting to Cart');

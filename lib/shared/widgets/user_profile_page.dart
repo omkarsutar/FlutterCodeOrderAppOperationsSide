@@ -7,20 +7,31 @@ import '../../core/validators/form_validators.dart';
 import 'shared_widget_barrel.dart';
 import '../../features/postLogin/users/user_barrel.dart';
 
-class UserProfilePage extends ConsumerWidget {
+class UserProfilePage extends ConsumerStatefulWidget {
   const UserProfilePage({super.key});
 
-  Future<void> _updateProfile(
-    WidgetRef ref,
-    ModelUser profile,
-    TextEditingController nameController,
-    TextEditingController routeController,
-    GlobalKey<FormState> formKey,
-  ) async {
-    if (formKey.currentState!.validate()) {
+  @override
+  ConsumerState<UserProfilePage> createState() => _UserProfilePageState();
+}
+
+class _UserProfilePageState extends ConsumerState<UserProfilePage> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _routeController = TextEditingController();
+  bool _initialized = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _routeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _updateProfile(ModelUser profile) async {
+    if (_formKey.currentState!.validate()) {
       final updatedData = {
-        ModelUserFields.fullName: nameController.text,
-        ModelUserFields.preferredRouteId: routeController.text,
+        ModelUserFields.fullName: _nameController.text,
+        ModelUserFields.preferredRouteId: _routeController.text,
       };
 
       await Supabase.instance.client
@@ -34,12 +45,9 @@ class UserProfilePage extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final profileAsync = ref.watch(enrichedUserProfileProvider);
     final theme = Theme.of(context);
-    final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController();
-    final routeController = TextEditingController();
 
     return profileAsync.when(
       data: (profile) {
@@ -47,14 +55,21 @@ class UserProfilePage extends ConsumerWidget {
           return const Scaffold(body: Center(child: Text('No profile found')));
         }
 
-        // Initialize controllers with profile data
-        nameController.text = profile.fullName ?? '';
-        routeController.text = profile.preferredRouteId ?? '';
+        // Initialize controllers once
+        if (!_initialized) {
+          _nameController.text = profile.fullName ?? '';
+          _routeController.text = profile.preferredRouteId ?? '';
+          _initialized = true;
+        }
 
-        final fullName = profile.fullName ?? '';
-        final initials = fullName.isNotEmpty
-            ? fullName.trim().split(' ').take(2).map((e) => e[0]).join()
-            : '?';
+        final fullName = profile.fullName?.trim() ?? '';
+        final nameParts = fullName
+            .split(RegExp(r'\s+'))
+            .where((part) => part.isNotEmpty)
+            .toList();
+        final initials = nameParts.isEmpty
+            ? '?'
+            : nameParts.take(2).map((part) => part[0]).join();
 
         return Scaffold(
           appBar: CustomAppBar(title: 'Your Profile', showBack: false),
@@ -106,7 +121,7 @@ class UserProfilePage extends ConsumerWidget {
                       child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: Form(
-                          key: formKey,
+                          key: _formKey,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -119,7 +134,7 @@ class UserProfilePage extends ConsumerWidget {
                               ),
                               const SizedBox(height: 20),
                               TextFormField(
-                                controller: nameController,
+                                controller: _nameController,
                                 decoration: InputDecoration(
                                   labelText: 'Full Name',
                                   prefixIcon: const Icon(Icons.person_outline),
@@ -142,7 +157,7 @@ class UserProfilePage extends ConsumerWidget {
                                 initialRouteId: profile.preferredRouteId,
                                 onRouteSelected: (selectedRouteId) {
                                   if (selectedRouteId != null) {
-                                    routeController.text = selectedRouteId;
+                                    _routeController.text = selectedRouteId;
                                   }
                                 },
                               ),
@@ -150,13 +165,7 @@ class UserProfilePage extends ConsumerWidget {
                               SizedBox(
                                 height: 50,
                                 child: ElevatedButton(
-                                  onPressed: () => _updateProfile(
-                                    ref,
-                                    profile,
-                                    nameController,
-                                    routeController,
-                                    formKey,
-                                  ),
+                                  onPressed: () => _updateProfile(profile),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: theme.colorScheme.primary,
                                     foregroundColor:

@@ -23,9 +23,7 @@ class AuthService {
   /// Sign in with Google and load user profile
   Future<void> signInWithGoogle() async {
     final redirectUri = kIsWeb
-        ? (kReleaseMode
-            ? AppConstants.webAppProdUrl
-            : AppConstants.webAppLocalUrl)
+        ? _webRedirectUri()
         : AppConstants.mobileRedirectUri;
 
     try {
@@ -44,19 +42,49 @@ class AuthService {
     }
   }
 
+  String _webRedirectUri() {
+    final uri = Uri.parse(web_utils.getHref());
+    final path = uri.path.endsWith('/')
+        ? uri.path
+        : uri.path.substring(0, uri.path.lastIndexOf('/') + 1);
+    return Uri(
+      scheme: uri.scheme,
+      host: uri.host,
+      port: uri.port,
+      path: path,
+    ).toString();
+  }
+
   /// Listen for auth state changes and keep profile in sync
   void initializeAuthListener() {
     _client.auth.onAuthStateChange.listen((authState) async {
       switch (authState.event) {
         case AuthChangeEvent.signedIn:
           if (kIsWeb) {
-            // Clean up URL query parameters (code, state, etc.) after Google login redirect
-            final currentUrl = web_utils.getHref();
-            if (currentUrl.contains('?')) {
-              final newUrl =
-                  currentUrl.split('?')[0] + web_utils.getHash();
-              web_utils.replaceState(null, '', newUrl);
-              debugPrint('AuthService: Cleaned up URL parameters');
+            try {
+              final uri = Uri.parse(web_utils.getHref());
+              if (uri.hasQuery) {
+                final queryParameters =
+                    Map<String, String>.from(uri.queryParameters)
+                      ..remove('code')
+                      ..remove('state')
+                      ..remove('error')
+                      ..remove('error_description');
+                final cleanUri = Uri(
+                  scheme: uri.scheme,
+                  host: uri.host,
+                  port: uri.port,
+                  path: uri.path,
+                  queryParameters: queryParameters.isEmpty
+                      ? null
+                      : queryParameters,
+                  fragment: uri.fragment,
+                );
+                web_utils.replaceState(null, '', cleanUri.toString());
+                debugPrint('AuthService: Cleaned OAuth callback URL');
+              }
+            } catch (e) {
+              debugPrint('AuthService: Could not clean OAuth callback URL: $e');
             }
           }
           await loadAndStoreUserProfile();

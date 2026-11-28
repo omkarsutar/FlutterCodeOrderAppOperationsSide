@@ -51,7 +51,10 @@ void main() async {
   await Supabase.initialize(
     url: SupabaseConfig.supabaseUrl,
     anonKey: SupabaseConfig.supabaseAnonKey,
-    authOptions: const FlutterAuthClientOptions(autoRefreshToken: true),
+    authOptions: const FlutterAuthClientOptions(
+      authFlowType: AuthFlowType.pkce,
+      autoRefreshToken: true,
+    ),
   );
 
   // Extract and store utm_source from URL parameters on web
@@ -72,9 +75,8 @@ void main() async {
         try {
           final memoryInfo = web_utils.getMemoryInfo();
           if (memoryInfo != null) {
-            final used = (memoryInfo.usedJSHeapSize / 1024 / 1024).toStringAsFixed(
-              2,
-            );
+            final used = (memoryInfo.usedJSHeapSize / 1024 / 1024)
+                .toStringAsFixed(2);
             final limit = (memoryInfo.jsHeapSizeLimit / 1024 / 1024)
                 .toStringAsFixed(2);
             debugPrint('--- MEMORY DIAGNOSTIC ---');
