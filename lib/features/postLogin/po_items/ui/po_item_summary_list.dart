@@ -44,7 +44,8 @@ class PoItemSummaryList extends ConsumerWidget {
                         'Item Name',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      if (status.toLowerCase() == 'confirmed')
+                      if (status.toLowerCase() == 'confirmed' ||
+                          status.toLowerCase() == 'billed')
                         Padding(
                           padding: const EdgeInsets.only(left: 8.0),
                           child: InkWell(

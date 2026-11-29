@@ -28,6 +28,7 @@ final purchaseOrderViewLogicProvider =
         'All',
         'pending',
         'confirmed',
+        'billed',
         'delivered',
         'cancelled',
       ];

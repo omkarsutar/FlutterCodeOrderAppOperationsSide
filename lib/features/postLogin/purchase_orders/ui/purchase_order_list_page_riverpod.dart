@@ -10,6 +10,7 @@ import '../../../../shared/widgets/shared_widget_barrel.dart';
 import '../model/purchase_order_model.dart';
 import '../providers/purchase_order_list_controller.dart';
 import '../providers/purchase_order_providers.dart';
+import '../providers/purchase_order_tile_logic.dart';
 import '../providers/purchase_order_view_logic.dart';
 import 'purchase_order_list_tile.dart';
 import 'purchase_order_bill_page.dart';
@@ -317,8 +318,10 @@ class _PurchaseOrderListPageRiverpodState
                 .editPurchaseOrder(context, displayListItem),
             showShare: listState.selectedStatus?.toLowerCase() == 'delivered',
             onStatusChanged: (oldStatus, newStatus) {
-              if (oldStatus == 'confirmed' &&
-                  newStatus == 'delivered' &&
+              final oldLower = oldStatus.toLowerCase();
+              final newLower = newStatus.toLowerCase();
+              if ((oldLower == 'confirmed' || oldLower == 'billed') &&
+                  newLower == 'delivered' &&
                   displayListItem.poId != null) {
                 context.pushNamed(
                   'purchase_order_collection',
@@ -342,7 +345,14 @@ class _PurchaseOrderListPageRiverpodState
     PurchaseOrderListState listState,
     Map<String, int> statusCounts,
   ) {
-    final statuses = ['All', 'pending', 'confirmed', 'delivered', 'cancelled'];
+    final statuses = [
+      'All',
+      'pending',
+      'confirmed',
+      'billed',
+      'delivered',
+      'cancelled',
+    ];
 
     return SizedBox(
       height: 50,
@@ -360,23 +370,9 @@ class _PurchaseOrderListPageRiverpodState
           // Get pre-calculated count
           final count = statusCounts[status] ?? 0;
 
-          Color pillColor;
-          switch (status.toLowerCase()) {
-            case 'confirmed':
-              pillColor = Colors.green;
-              break;
-            case 'delivered':
-              pillColor = Colors.blue;
-              break;
-            case 'cancelled':
-              pillColor = Colors.red;
-              break;
-            case 'pending':
-              pillColor = Colors.orange;
-              break;
-            default:
-              pillColor = theme.colorScheme.primary;
-          }
+          final pillColor = status == 'All'
+              ? theme.colorScheme.primary
+              : PurchaseOrderTileLogic.getStatusColor(status);
 
           return Padding(
             padding: const EdgeInsets.only(right: 8),

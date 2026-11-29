@@ -111,6 +111,7 @@
             "dropdownOptions": [
                 "pending",
                 "confirmed",
+                "billed",
                 "delivered",
                 "cancelled"
             ]

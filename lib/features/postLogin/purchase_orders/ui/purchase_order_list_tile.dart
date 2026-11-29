@@ -230,6 +230,10 @@ class _StatusSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final currentStatus = status.toLowerCase();
+    final isValidStatus =
+        PurchaseOrderTileLogic.statusOptions.contains(currentStatus);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
@@ -239,7 +243,7 @@ class _StatusSelector extends StatelessWidget {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
-          value: status.toLowerCase(),
+          value: isValidStatus ? currentStatus : null,
           icon: Icon(Icons.arrow_drop_down, color: statusColor, size: 16),
           style: theme.textTheme.bodySmall?.copyWith(
             color: statusColor,
@@ -249,7 +253,17 @@ class _StatusSelector extends StatelessWidget {
           onChanged: onChanged,
           items: PurchaseOrderTileLogic.statusOptions
               .map(
-                (s) => DropdownMenuItem(value: s, child: Text(s.toUpperCase())),
+                (s) => DropdownMenuItem(
+                  value: s,
+                  child: Text(
+                    s.toUpperCase(),
+                    style: TextStyle(
+                      color: PurchaseOrderTileLogic.getStatusColor(s),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 10,
+                    ),
+                  ),
+                ),
               )
               .toList(),
         ),
