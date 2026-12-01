@@ -131,15 +131,17 @@ class _PoActionsState extends ConsumerState<PoActions> {
       }
 
       if (tempImageFile != null && await tempImageFile.exists()) {
-        await Share.shareXFiles(
-          [
-            XFile(
-              tempImageFile.path,
-              mimeType: 'image/jpeg',
-              name: '$shopName.jpg',
-            ),
-          ],
-          text: shareText,
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile(
+                tempImageFile.path,
+                mimeType: 'image/jpeg',
+                name: '$shopName.jpg',
+              ),
+            ],
+            text: shareText,
+          ),
         );
       } else {
         // Fallback: If no image, launch directly to WhatsApp or share
@@ -149,7 +151,7 @@ class _PoActionsState extends ConsumerState<PoActions> {
         if (await canLaunchUrl(whatsappUri)) {
           await launchUrl(whatsappUri, mode: LaunchMode.externalApplication);
         } else {
-          await Share.share(shareText);
+          await SharePlus.instance.share(ShareParams(text: shareText));
         }
       }
     } catch (e) {

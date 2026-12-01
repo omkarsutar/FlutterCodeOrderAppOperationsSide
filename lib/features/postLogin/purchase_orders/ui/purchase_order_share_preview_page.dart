@@ -57,10 +57,14 @@ class _PurchaseOrderSharePreviewPageState
         }
       } else {
         // Native apps use share_plus which handles the internal file creation.
-        await Share.shareXFiles(
-          [XFile.fromData(pngBytes, name: fileName, mimeType: 'image/png')],
-          subject: 'Order Profit Summary',
-          text: 'Summary for ${widget.entity.poId ?? "order"} from Rasoia.',
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(pngBytes, name: fileName, mimeType: 'image/png'),
+            ],
+            subject: 'Order Profit Summary',
+            text: 'Summary for ${widget.entity.poId ?? "order"} from Rasoia.',
+          ),
         );
       }
     } catch (e) {
