@@ -30,6 +30,9 @@ class PoItemSummaryList extends ConsumerWidget {
           );
         }
 
+        final canGroup = status.toLowerCase() == 'confirmed' ||
+            status.toLowerCase() == 'billed';
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -37,54 +40,102 @@ class PoItemSummaryList extends ConsumerWidget {
               children: [
                 Expanded(
                   flex: 3,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Item Name',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      if (status.toLowerCase() == 'confirmed' ||
-                          status.toLowerCase() == 'billed')
-                        Padding(
-                          padding: const EdgeInsets.only(left: 8.0),
-                          child: InkWell(
-                            onTap: () {
-                              ref
-                                  .read(poItemSummaryGroupedProvider.notifier)
-                                  .update((state) => !state);
-                            },
-                            child: Icon(
-                              isGrouped ? Icons.layers : Icons.layers_outlined,
-                              size: 16,
-                              color: isGrouped
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Colors.grey,
+                  child: canGroup
+                      ? InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () {
+                            ref
+                                .read(poItemSummaryGroupedProvider.notifier)
+                                .update((state) => !state);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 6.0,
+                              horizontal: 2.0,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  'Item Name',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(width: 8),
+                                Tooltip(
+                                  message: isGrouped
+                                      ? 'Grouped by product type'
+                                      : 'Group by product type',
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: isGrouped
+                                          ? Theme.of(context)
+                                              .colorScheme
+                                              .primary
+                                              .withValues(alpha: 0.15)
+                                          : Colors.grey.withValues(alpha: 0.15),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: isGrouped
+                                            ? Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                                .withValues(alpha: 0.4)
+                                            : Colors.grey.withValues(alpha: 0.3),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      isGrouped
+                                          ? Icons.layers
+                                          : Icons.layers_outlined,
+                                      size: 18,
+                                      color: isGrouped
+                                          ? Theme.of(context).colorScheme.primary
+                                          : Colors.grey[700],
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
+                        )
+                      : const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 6.0),
+                          child: Text(
+                            'Item Name',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
-                    ],
+                ),
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6.0),
+                    child: Text(
+                      'Qty',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
                 const Expanded(
-                  child: Text(
-                    'Qty',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6.0),
+                    child: Text(
+                      'Rate',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
                 const Expanded(
-                  child: Text(
-                    'Rate',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const Expanded(
-                  child: Text(
-                    'Amt',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6.0),
+                    child: Text(
+                      'Amt',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
               ],
