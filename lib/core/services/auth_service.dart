@@ -1,8 +1,9 @@
 import 'dart:async';
-import 'package:flutter_supabase_order_app_mobile/core/constants/app_constants.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../config/supabase_config.dart';
 import '../utils/web_utils.dart' as web_utils;
 import '../providers/user_profile_state_provider.dart';
 
@@ -17,19 +18,43 @@ class AuthService {
   final RbacService _rbacService;
   final Ref _ref;
   StreamSubscription<List<Map<String, dynamic>>>? _profileSubscription;
+  bool _googleSignInInitialized = false;
 
   AuthService(this._client, this._rbacService, this._ref);
 
-  /// Sign in with Google and load user profile
+  /// Sign in with Google:
+  /// - Web / PWA: uses Supabase OAuth redirect (works reliably in standalone PWAs)
+  /// - Mobile (Android/iOS): uses native Google Sign-In + Supabase signInWithIdToken
   Future<void> signInWithGoogle() async {
-    final redirectUri = kIsWeb
-        ? _webRedirectUri()
-        : AppConstants.mobileRedirectUri;
-
     try {
-      await _client.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: redirectUri,
+      if (kIsWeb) {
+        await _client.auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: _webRedirectUri(),
+        );
+        return;
+      }
+
+      if (!_googleSignInInitialized) {
+        await GoogleSignIn.instance.initialize(
+          serverClientId: SupabaseConfig.googleWebClientId,
+        );
+        _googleSignInInitialized = true;
+      }
+
+      final googleUser = await GoogleSignIn.instance.authenticate();
+      final idToken = googleUser.authentication.idToken;
+      if (idToken == null) {
+        throw const AuthException('No ID Token found from Google Sign-In.');
+      }
+
+      final authorization = await googleUser.authorizationClient
+          .authorizationForScopes(const ['email', 'profile']);
+
+      await _client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+        accessToken: authorization?.accessToken,
       );
     } catch (e, stackTrace) {
       ErrorHandler.handle(
@@ -156,6 +181,13 @@ class AuthService {
   /// Sign out the current user
   Future<void> signOut() async {
     _rbacService.clearCache();
+    if (!kIsWeb && _googleSignInInitialized) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (e) {
+        debugPrint('AuthService: GoogleSignIn signOut warning: $e');
+      }
+    }
     await _client.auth.signOut();
     disposeProfileStream();
     _ref.read(userProfileStateProvider.notifier).clearProfile();
