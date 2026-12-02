@@ -25,16 +25,35 @@ import 'read_entity_tile.dart';
 class CustomDrawer extends ConsumerWidget {
   const CustomDrawer({super.key});
 
-  String? _userDisplayName(WidgetRef ref) {
+  String _userDisplayName(WidgetRef ref) {
     final user = ref.watch(userProfileProvider).value;
     final currentUser = Supabase.instance.client.auth.currentUser;
-    if (user == null) {
-      // Fallback to metadata if profile not yet loaded/available
-      final name = currentUser?.userMetadata?['name']?.toString();
-      if (name != null && name.isNotEmpty) return name;
-      return currentUser?.email;
+    if (user?.fullName?.trim().isNotEmpty == true) {
+      return user!.fullName!.trim();
     }
-    return user.fullName ?? currentUser?.email;
+
+    final name =
+        currentUser?.userMetadata?['name']?.toString() ??
+        currentUser?.userMetadata?['full_name']?.toString();
+    if (name?.trim().isNotEmpty == true) return name!.trim();
+    return currentUser?.email?.split('@').first ?? 'User';
+  }
+
+  String? _userEmail(WidgetRef ref) {
+    final user = ref.watch(userProfileProvider).value;
+    final currentUser = Supabase.instance.client.auth.currentUser;
+    final email = user?.email?.trim();
+    return email?.isNotEmpty == true ? email : currentUser?.email;
+  }
+
+  String? _avatarUrl(WidgetRef ref) {
+    final user = ref.watch(userProfileProvider).value;
+    final currentUser = Supabase.instance.client.auth.currentUser;
+    final publicAvatar = user?.avatarUrl?.trim();
+    if (publicAvatar?.isNotEmpty == true) return publicAvatar;
+
+    return currentUser?.userMetadata?['avatar_url']?.toString() ??
+        currentUser?.userMetadata?['picture']?.toString();
   }
 
   @override
@@ -45,6 +64,17 @@ class CustomDrawer extends ConsumerWidget {
     final authService = ref.watch(authServiceProvider);
     final rbacService = ref.watch(rbacServiceProvider);
     final displayName = _userDisplayName(ref);
+    final email = _userEmail(ref);
+    final avatarUrl = _avatarUrl(ref);
+    final nameParts = displayName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .toList();
+    final initials = nameParts.isEmpty
+        ? 'U'
+        : nameParts.map((part) => part[0].toUpperCase()).join();
     final theme = Theme.of(context);
     final isLoggedIn = Supabase.instance.client.auth.currentSession != null;
 
@@ -54,33 +84,84 @@ class CustomDrawer extends ConsumerWidget {
         children: [
           DrawerHeader(
             decoration: BoxDecoration(color: theme.colorScheme.primary),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                if (displayName != null)
-                  Text(
-                    "Order App",
-                    style: TextStyle(color: theme.colorScheme.onPrimary),
-                  ),
-                Text(
-                  displayName != null
-                      ? 'Welcome, $displayName'
-                      : 'Welcome to Order App',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w400,
-                    color: theme.colorScheme.onPrimary,
-                  ),
-                ),
-                if (rbacService.roleName != null)
-                  Text(
-                    'Role: ${rbacService.roleName!}',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w300,
-                      color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+                CircleAvatar(
+                  radius: 32,
+                  backgroundColor: theme.colorScheme.onPrimary,
+                  foregroundImage: avatarUrl != null && avatarUrl.isNotEmpty
+                      ? NetworkImage(avatarUrl)
+                      : null,
+                  child: Text(
+                    initials,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Welcome, $displayName',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18,
+                          height: 1.15,
+                          fontWeight: FontWeight.w500,
+                          color: theme.colorScheme.onPrimary,
+                        ),
+                      ),
+                      if (email != null && email.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Text(
+                          email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: theme.colorScheme.onPrimary.withValues(
+                              alpha: 0.82,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (rbacService.roleName != null) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          'Role : ${rbacService.roleName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: theme.colorScheme.onPrimary.withValues(
+                              alpha: 0.82,
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 4),
+                      Text(
+                        'Orderzapp Operations',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onPrimary.withValues(
+                            alpha: 0.72,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

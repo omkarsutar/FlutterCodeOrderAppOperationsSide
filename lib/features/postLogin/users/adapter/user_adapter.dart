@@ -13,6 +13,16 @@ class UserAdapter implements EntityAdapter<ModelUser> {
         return entity.roleId;
       case ModelUserFields.preferredRouteId:
         return entity.preferredRouteId;
+      case ModelUserFields.email:
+        return entity.email;
+      case ModelUserFields.phone:
+        return entity.phone;
+      case ModelUserFields.avatarUrl:
+        return entity.avatarUrl;
+      case ModelUserFields.isActive:
+        return entity.isActive;
+      case ModelUserFields.isAvailable:
+        return entity.isAvailable;
       case ModelUserFields.createdAt:
         return entity.createdAt;
       case ModelUserFields.updatedAt:

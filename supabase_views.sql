@@ -183,12 +183,17 @@ where
 
 
 
-create view public.view_users as
+create or replace view public.view_users as
 select
   u.user_id,
   u.full_name,
   u.role_id,
   u.preferred_route_id,
+  u.email,
+  u.phone,
+  u.avatar_url,
+  u.is_active,
+  u.is_available,
   u.created_at,
   u.updated_at,
   r.role_name as role_id_label,

@@ -316,7 +316,10 @@ class _PurchaseOrderListPageRiverpodState
             onTap: () => ref
                 .read(cartControllerProvider)
                 .editPurchaseOrder(context, displayListItem),
-            showShare: listState.selectedStatus?.toLowerCase() == 'delivered',
+            showShare: const {
+              'billed',
+              'delivered',
+            }.contains(listState.selectedStatus?.toLowerCase()),
             onStatusChanged: (oldStatus, newStatus) {
               final oldLower = oldStatus.toLowerCase();
               final newLower = newStatus.toLowerCase();
@@ -337,8 +340,6 @@ class _PurchaseOrderListPageRiverpodState
       },
     );
   }
-
-
 
   Widget _buildFilterPills(
     ThemeData theme,

@@ -61,7 +61,8 @@ class _PoActionsState extends ConsumerState<PoActions> {
       }
 
       // Shop name and landmark
-      String shopName = shop?.shopName.trim() ??
+      String shopName =
+          shop?.shopName.trim() ??
           widget.adapter
               .getLabelValue(widget.entity, ModelPurchaseOrderFields.poShopId)
               ?.toString()
@@ -201,8 +202,9 @@ class _PoActionsState extends ConsumerState<PoActions> {
                 : const WhatsAppIcon(size: 20),
           ),
 
-        // Share Button (Only if delivered)
-        if (widget.showShare && widget.status.toLowerCase() == 'delivered')
+        // Share Button for billed and delivered purchase orders
+        if (widget.showShare &&
+            const {'billed', 'delivered'}.contains(widget.status.toLowerCase()))
           _IconButton(
             icon: Icons.share,
             color: theme.colorScheme.secondary,
@@ -264,11 +266,7 @@ class WhatsAppIcon extends StatelessWidget {
       child: Center(
         child: Transform.rotate(
           angle: -0.2,
-          child: Icon(
-            Icons.phone,
-            color: Colors.white,
-            size: size * 0.62,
-          ),
+          child: Icon(Icons.phone, color: Colors.white, size: size * 0.62),
         ),
       ),
     );
@@ -281,12 +279,7 @@ class _IconButton extends StatelessWidget {
   final Color? color;
   final VoidCallback? onPressed;
 
-  const _IconButton({
-    this.icon,
-    this.child,
-    this.color,
-    this.onPressed,
-  });
+  const _IconButton({this.icon, this.child, this.color, this.onPressed});
 
   @override
   Widget build(BuildContext context) {

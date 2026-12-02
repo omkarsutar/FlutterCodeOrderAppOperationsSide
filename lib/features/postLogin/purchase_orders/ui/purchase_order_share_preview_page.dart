@@ -62,8 +62,6 @@ class _PurchaseOrderSharePreviewPageState
             files: [
               XFile.fromData(pngBytes, name: fileName, mimeType: 'image/png'),
             ],
-            subject: 'Order Profit Summary',
-            text: 'Summary for ${widget.entity.poId ?? "order"} from Rasoia.',
           ),
         );
       }
@@ -91,7 +89,8 @@ class _PurchaseOrderSharePreviewPageState
     final profitStr = (widget.entity.profitToShop ?? 0).ceil();
     final amountStr = (widget.entity.poTotalAmount ?? 0).ceil();
     final itemCount = widget.entity.poLineItemCount ?? 0;
-    final poDate = widget.entity.updatedAt ?? widget.entity.createdAt ?? DateTime.now();
+    final poDate =
+        widget.entity.updatedAt ?? widget.entity.createdAt ?? DateTime.now();
     final formattedDate = DateFormat('dd-MMM-yyyy').format(poDate);
 
     return Dialog.fullscreen(
@@ -173,8 +172,9 @@ class _PurchaseOrderSharePreviewPageState
                                         ),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFFF3E5F5),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
@@ -261,14 +261,16 @@ class _PurchaseOrderSharePreviewPageState
                                     color: Colors.white.withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.3),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.3,
+                                      ),
                                     ),
                                   ),
                                   child: Text(
                                     'आपकी Rasoia ऑर्डर डिलिव्हर हो चुकी है!',
                                     textAlign: TextAlign.center,
-                                    style:
-                                        theme.textTheme.titleMedium?.copyWith(
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 16,
@@ -286,7 +288,9 @@ class _PurchaseOrderSharePreviewPageState
                                     letterSpacing: 2.5,
                                     shadows: [
                                       Shadow(
-                                        color: Colors.black.withValues(alpha: 0.3),
+                                        color: Colors.black.withValues(
+                                          alpha: 0.3,
+                                        ),
                                         blurRadius: 10,
                                         offset: const Offset(0, 4),
                                       ),
@@ -297,8 +301,8 @@ class _PurchaseOrderSharePreviewPageState
                                 Text(
                                   'आपने ₹$profitStr का Profit कमाया है। ',
                                   textAlign: TextAlign.center,
-                                  style:
-                                      theme.textTheme.headlineSmall?.copyWith(
+                                  style: theme.textTheme.headlineSmall
+                                      ?.copyWith(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w900,
                                         letterSpacing: 0.5,

@@ -70,6 +70,15 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
         final initials = nameParts.isEmpty
             ? '?'
             : nameParts.take(2).map((part) => part[0]).join();
+        final authUser = Supabase.instance.client.auth.currentUser;
+        final email = profile.email?.trim().isNotEmpty == true
+            ? profile.email!.trim()
+            : authUser?.email?.trim();
+        final avatarUrl = profile.avatarUrl?.trim();
+        final role =
+            profile.resolvedLabels['role_id_label']?.toString() ??
+            profile.roleId ??
+            'Unknown Role';
 
         return Scaffold(
           appBar: CustomAppBar(title: 'Your Profile', showBack: false),
@@ -85,6 +94,13 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
                     CircleAvatar(
                       radius: 50,
                       backgroundColor: theme.colorScheme.primaryContainer,
+                      foregroundImage: avatarUrl != null && avatarUrl.isNotEmpty
+                          ? NetworkImage(avatarUrl)
+                          : null,
+                      onForegroundImageError:
+                          avatarUrl != null && avatarUrl.isNotEmpty
+                          ? (exception, stackTrace) {}
+                          : null,
                       child: Text(
                         initials.toUpperCase(),
                         style: theme.textTheme.displayMedium?.copyWith(
@@ -102,10 +118,19 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 4),
+                    if (email != null && email.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        email,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                    const SizedBox(height: 4),
                     Text(
-                      profile.resolvedLabels['role_id_label'] ??
-                          profile.roleId ??
-                          'Unknown Role',
+                      'Role : $role',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
