@@ -97,7 +97,9 @@ class GenericFormController
               if (field.type == FieldType.doubleField ||
                   field.type == FieldType.intField ||
                   field.type == FieldType.integer) {
-                values[field.name] = val.toString();
+                values[field.name] = val is num && val == val.truncate()
+                    ? val.toInt().toString()
+                    : val.toString();
               } else {
                 values[field.name] = val;
               }

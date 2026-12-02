@@ -155,10 +155,16 @@ class ModelProduct {
       if (productNameHindi != null)
         ModelProductFields.productNameHindi: productNameHindi,
       if (sku != null) ModelProductFields.sku: sku,
-      ModelProductFields.productWeightValue: productWeightValue,
+      ModelProductFields.productWeightValue:
+          productWeightValue == productWeightValue.truncateToDouble()
+          ? productWeightValue.toInt()
+          : productWeightValue,
       ModelProductFields.productWeightUnit: productWeightUnit,
-      ModelProductFields.purchaseRateForRetailer: purchaseRateForRetailer,
-      ModelProductFields.mrp: mrp,
+      ModelProductFields.purchaseRateForRetailer:
+          purchaseRateForRetailer == purchaseRateForRetailer.truncateToDouble()
+          ? purchaseRateForRetailer.toInt()
+          : purchaseRateForRetailer,
+      ModelProductFields.mrp: mrp == mrp.truncateToDouble() ? mrp.toInt() : mrp,
       ModelProductFields.packagingType: packagingType,
       if (piecesPerOuter != null)
         ModelProductFields.piecesPerOuter: piecesPerOuter,

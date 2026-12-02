@@ -156,7 +156,14 @@ class _EntityFormPageRiverpodState<T>
           });
         }
       } else if (value != null) {
-        _controllers[field.name]?.text = value.toString();
+        var text = value.toString();
+        if (field.type == FieldType.doubleField) {
+          final parsed = double.tryParse(text);
+          if (parsed != null && parsed == parsed.truncateToDouble()) {
+            text = parsed.toInt().toString();
+          }
+        }
+        _controllers[field.name]?.text = text;
       }
     }
 
