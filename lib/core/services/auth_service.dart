@@ -114,6 +114,7 @@ class AuthService {
           }
           await loadAndStoreUserProfile();
           initializeUserProfileStream();
+          _ref.read(routerProvider).refresh();
           break;
         case AuthChangeEvent.signedOut:
           disposeProfileStream();
