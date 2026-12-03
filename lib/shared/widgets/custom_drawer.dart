@@ -193,6 +193,17 @@ class CustomDrawer extends ConsumerWidget {
             icon: Icons.receipt_long,
           ),
 
+          if (isLoggedIn &&
+              [
+                'admin',
+                'salesperson',
+              ].contains(rbacService.roleName?.toLowerCase()))
+            ListTile(
+              leading: const Icon(Icons.notifications),
+              title: const Text('Notifications'),
+              onTap: () => context.goNamed(AppRoute.notificationsName),
+            ),
+
           // Products
           ReadEntityTile(
             moduleName: ModelProductFields.table, // "products"

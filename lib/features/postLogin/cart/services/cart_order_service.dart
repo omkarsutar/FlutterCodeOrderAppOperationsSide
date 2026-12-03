@@ -85,7 +85,8 @@ class CartOrderService {
       try {
         final existingPo = await poService.fetchById(purchaseOrderId);
         finalUserComment = existingPo.userComment;
-        if (existingPo.adminComment != null && existingPo.adminComment!.isNotEmpty) {
+        if (existingPo.adminComment != null &&
+            existingPo.adminComment!.isNotEmpty) {
           if (!existingPo.adminComment!.contains(adminComment)) {
             finalAdminComment = '${existingPo.adminComment} | $adminComment';
           } else {
@@ -103,7 +104,7 @@ class CartOrderService {
       poLineItemCount: viewData.itemCount,
       poShopId: poShopId,
       poRouteId: poRouteId,
-      status: 'confirmed',
+      status: 'pending',
       userComment: finalUserComment,
       adminComment: finalAdminComment,
       createdBy: userId,

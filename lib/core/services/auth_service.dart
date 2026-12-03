@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/supabase_config.dart';
 import '../utils/web_utils.dart' as web_utils;
 import '../providers/user_profile_state_provider.dart';
+import 'push_notification_service.dart';
 
 import '../../router/app_router.dart';
 
@@ -17,10 +18,16 @@ class AuthService {
   final SupabaseClient _client;
   final RbacService _rbacService;
   final Ref _ref;
+  final PushNotificationService _pushNotificationService;
   StreamSubscription<List<Map<String, dynamic>>>? _profileSubscription;
   bool _googleSignInInitialized = false;
 
-  AuthService(this._client, this._rbacService, this._ref);
+  AuthService(
+    this._client,
+    this._rbacService,
+    this._ref,
+    this._pushNotificationService,
+  );
 
   /// Sign in with Google:
   /// - Web / PWA: uses Supabase OAuth redirect (works reliably in standalone PWAs)
@@ -113,10 +120,12 @@ class AuthService {
             }
           }
           await loadAndStoreUserProfile();
+          await syncPushNotificationToken();
           initializeUserProfileStream();
           _ref.read(routerProvider).refresh();
           break;
         case AuthChangeEvent.signedOut:
+          _pushNotificationService.clearActiveUser();
           disposeProfileStream();
           _ref.read(userProfileStateProvider.notifier).clearProfile();
           _ref.read(routerProvider).go('/'); // Navigate to welcome page
@@ -151,6 +160,26 @@ class AuthService {
     _ref.read(userProfileStateProvider.notifier).setProfile(profile);
   }
 
+  Future<void> syncPushNotificationToken() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return;
+
+    try {
+      await _pushNotificationService.registerDeviceToken(
+        userId: user.id,
+        roleName: _rbacService.roleName,
+      );
+    } catch (e, stackTrace) {
+      ErrorHandler.handle(
+        e,
+        stackTrace,
+        context: 'Registering purchase-order push notification token',
+        showToUser: false,
+        logLevel: ErrorLogLevel.error,
+      );
+    }
+  }
+
   /// Subscribe to realtime updates for the current user's profile
   void initializeUserProfileStream() {
     final userId = _client.auth.currentUser?.id;
@@ -182,6 +211,21 @@ class AuthService {
   /// Sign out the current user
   Future<void> signOut() async {
     _rbacService.clearCache();
+    final userId = _client.auth.currentUser?.id;
+    if (userId != null) {
+      try {
+        await _pushNotificationService.unregisterDeviceToken(userId);
+      } catch (e, stackTrace) {
+        ErrorHandler.handle(
+          e,
+          stackTrace,
+          context: 'Removing purchase-order push token on sign-out',
+          showToUser: false,
+          logLevel: ErrorLogLevel.error,
+        );
+      }
+    }
+    _pushNotificationService.clearActiveUser();
     if (!kIsWeb && _googleSignInInitialized) {
       try {
         await GoogleSignIn.instance.signOut();

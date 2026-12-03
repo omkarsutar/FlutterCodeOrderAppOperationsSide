@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/notes/note_barrel.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/po_items/po_item_barrel.dart';
 import 'package:flutter_supabase_order_app_mobile/features/postLogin/products/product_barrel.dart';
@@ -47,6 +49,17 @@ String _translateUtmSource(String utmSource) {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    try {
+      await Firebase.initializeApp();
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Firebase initialization failed; push notifications are unavailable: '
+        '$error\n$stackTrace',
+      );
+    }
+  }
 
   await Supabase.initialize(
     url: SupabaseConfig.supabaseUrl,
@@ -131,13 +144,35 @@ class _MainAppState extends ConsumerState<MainApp> {
     super.initState();
 
     // Initialize auth listener using the provider
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(authServiceProvider).initializeAuthListener();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final router = ref.read(routerProvider);
+      final pushNotificationService = ref.read(pushNotificationServiceProvider);
+      try {
+        await pushNotificationService.initialize(
+          onNotificationTap: (poId) {
+            router.go(PurchaseOrdersRoutesJson.viewPurchaseOrderRoute(poId));
+          },
+        );
+      } catch (error, stackTrace) {
+        debugPrint(
+          'Push notification initialization failed: $error\n$stackTrace',
+        );
+      }
+
+      final authService = ref.read(authServiceProvider);
+      authService.initializeAuthListener();
 
       // Load profile if session is already active
       final session = Supabase.instance.client.auth.currentSession;
       if (session != null) {
-        ref.read(authServiceProvider).loadAndStoreUserProfile();
+        await authService.loadAndStoreUserProfile();
+        await authService.syncPushNotificationToken();
+      }
+
+      try {
+        await pushNotificationService.handleInitialNotificationTap();
+      } catch (error, stackTrace) {
+        debugPrint('Could not handle notification launch: $error\n$stackTrace');
       }
     });
   }
@@ -240,7 +275,9 @@ class RoleChangeDetector extends ConsumerWidget {
         Future.delayed(const Duration(milliseconds: 500), () async {
           try {
             // 1. Force reload profile and RBAC permissions
-            await ref.read(authServiceProvider).loadAndStoreUserProfile();
+            final authService = ref.read(authServiceProvider);
+            await authService.loadAndStoreUserProfile();
+            await authService.syncPushNotificationToken();
 
             // 2. Refresh router to re-evaluate redirects and home page
             ref.read(routerProvider).refresh();

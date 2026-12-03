@@ -26,6 +26,7 @@ import '../features/postLogin/loading_page/loading_page.dart';
 import '../features/preLogin/welcome_page.dart';
 import '../features/auth/auth_page.dart';
 import '../features/postLogin/cart/cart_barrel.dart';
+import '../features/postLogin/notifications/notifications_page.dart';
 import '../shared/widgets/shared_widget_barrel.dart';
 import '../core/routing/module_route_generator.dart';
 import '../core/services/rbac_service.dart';
@@ -214,6 +215,11 @@ final authRoutes = [
     name: AppRoute.profileName,
     path: AppRoute.profile,
     builder: (context, state) => const UserProfilePage(),
+  ),
+  GoRoute(
+    name: AppRoute.notificationsName,
+    path: AppRoute.notifications,
+    builder: (context, state) => const NotificationsPage(),
   ),
   GoRoute(
     name: AppRoute.cartName,
