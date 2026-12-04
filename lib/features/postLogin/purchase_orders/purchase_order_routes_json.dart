@@ -91,6 +91,7 @@ class PurchaseOrdersRoutesJson {
           rbacModule: _config.table.name,
           searchFields: _config.listPage?.searchFields,
           initialSorting: _config.listPage?.sorting,
+          focusedPoId: state.uri.queryParameters['openPoId'],
         );
       },
     );

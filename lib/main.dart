@@ -150,8 +150,11 @@ class _MainAppState extends ConsumerState<MainApp> with WidgetsBindingObserver {
       final pushNotificationService = ref.read(pushNotificationServiceProvider);
       try {
         await pushNotificationService.initialize(
-          onNotificationTap: (_) {
-            router.goNamed(PurchaseOrdersRoutesJson.listRouteName);
+          onNotificationTap: (poId) {
+            router.goNamed(
+              PurchaseOrdersRoutesJson.listRouteName,
+              queryParameters: {'openPoId': poId},
+            );
           },
           onNotificationReceived: (_) {
             ref.invalidate(unopenedPurchaseOrderIdsProvider);

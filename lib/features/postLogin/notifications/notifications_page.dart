@@ -67,7 +67,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   void _openNotification(Map<String, dynamic> notification) {
     final poId = notification['po_id']?.toString();
     if (poId != null && poId.isNotEmpty) {
-      context.goNamed(PurchaseOrdersRoutesJson.listRouteName);
+      context.goNamed(
+        PurchaseOrdersRoutesJson.listRouteName,
+        queryParameters: {'openPoId': poId},
+      );
     }
   }
 

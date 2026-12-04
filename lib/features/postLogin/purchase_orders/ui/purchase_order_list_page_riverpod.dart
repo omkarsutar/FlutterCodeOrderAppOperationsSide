@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:go_router/go_router.dart';
+import 'package:flutter_supabase_order_app_mobile/router/app_routes.dart';
 
 import 'package:flutter_supabase_order_app_mobile/core/config/module_config.dart';
 import '../../../../core/config/field_config.dart';
@@ -31,6 +32,7 @@ class PurchaseOrderListPageRiverpod extends ConsumerStatefulWidget {
   final String rbacModule;
   final List<String>? searchFields;
   final SortingConfig? initialSorting;
+  final String? focusedPoId;
 
   const PurchaseOrderListPageRiverpod({
     super.key,
@@ -43,6 +45,7 @@ class PurchaseOrderListPageRiverpod extends ConsumerStatefulWidget {
     required this.rbacModule,
     this.searchFields,
     this.initialSorting,
+    this.focusedPoId,
   });
 
   @override
@@ -54,10 +57,12 @@ class _PurchaseOrderListPageRiverpodState
     extends ConsumerState<PurchaseOrderListPageRiverpod> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _filterScrollController = ScrollController();
+  String? _focusedPoId;
 
   @override
   void initState() {
     super.initState();
+    _focusedPoId = widget.focusedPoId;
 
     // Set sorting configuration once when widget is created
     if (widget.initialSorting != null) {
@@ -70,6 +75,33 @@ class _PurchaseOrderListPageRiverpodState
         );
       });
     }
+
+    if (_focusedPoId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _prepareFocusedOrder();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PurchaseOrderListPageRiverpod oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.focusedPoId != oldWidget.focusedPoId) {
+      _focusedPoId = widget.focusedPoId;
+      if (_focusedPoId != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _prepareFocusedOrder();
+        });
+      }
+    }
+  }
+
+  void _prepareFocusedOrder() {
+    if (!mounted || _focusedPoId == null) return;
+    _searchController.clear();
+    ref
+        .read(purchaseOrderListControllerProvider('purchaseOrderList').notifier)
+        .resetFilters(searchFields: widget.searchFields);
   }
 
   @override
@@ -96,14 +128,49 @@ class _PurchaseOrderListPageRiverpodState
 
     // Watch the processed view data (SRP: status counts, FAB type)
     final viewData = ref.watch(purchaseOrderViewLogicProvider);
+    final unopenedPoIdsAsync = ref.watch(unopenedPurchaseOrderIdsProvider);
+    final unopenedPoCount = unopenedPoIdsAsync.value?.length ?? 0;
+    final notificationLoadFailed = unopenedPoIdsAsync.hasError;
 
-    final displayList = viewData.filteredOrders;
+    var displayList = viewData.filteredOrders;
+    final focusedPoId = _focusedPoId;
+    if (focusedPoId != null) {
+      final focusedIndex = displayList.indexWhere(
+        (order) => order.poId == focusedPoId,
+      );
+      if (focusedIndex > 0) {
+        final focusedOrder = displayList[focusedIndex];
+        displayList = [
+          focusedOrder,
+          ...displayList.where((order) => order.poId != focusedPoId),
+        ];
+      }
+    }
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: CustomAppBar(
         title: widget.entityMeta.entityNamePlural,
         showBack: false,
+        actions: [
+          IconButton(
+            tooltip: notificationLoadFailed
+                ? 'Could not load unopened purchase orders'
+                : 'Notifications',
+            onPressed: () => context.pushNamed(AppRoute.notificationsName),
+            icon: Badge(
+              isLabelVisible: unopenedPoCount > 0 || notificationLoadFailed,
+              label: Text(
+                notificationLoadFailed
+                    ? '!'
+                    : unopenedPoCount > 99
+                    ? '99+'
+                    : unopenedPoCount.toString(),
+              ),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+          ),
+        ],
       ),
       drawer: const CustomDrawer(),
       body: Container(
@@ -295,13 +362,14 @@ class _PurchaseOrderListPageRiverpodState
       );
     }
 
-    return _buildList(displayList, listState);
+    return _buildList(displayList, listState, _focusedPoId);
   }
 
   /// Builds the ListView of purchase orders
   Widget _buildList(
     List<ModelPurchaseOrder> displayList,
     PurchaseOrderListState listState,
+    String? focusedPoId,
   ) {
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -313,6 +381,7 @@ class _PurchaseOrderListPageRiverpodState
             key: ValueKey(displayListItem.poId),
             entity: displayListItem,
             adapter: ref.watch(purchaseOrderAdapterProvider),
+            expandOnOpen: displayListItem.poId == focusedPoId,
             onTap: () => ref
                 .read(cartControllerProvider)
                 .editPurchaseOrder(context, displayListItem),

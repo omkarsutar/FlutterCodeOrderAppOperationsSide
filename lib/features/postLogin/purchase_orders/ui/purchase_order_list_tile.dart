@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_supabase_order_app_mobile/core/providers/core_providers.dart';
@@ -17,6 +19,7 @@ class PurchaseOrderListTile extends ConsumerStatefulWidget {
   final EntityAdapter<ModelPurchaseOrder> adapter;
   final VoidCallback? onTap;
   final bool? poItemTile;
+  final bool expandOnOpen;
   final bool showShare;
   final void Function(String oldStatus, String newStatus)? onStatusChanged;
 
@@ -26,6 +29,7 @@ class PurchaseOrderListTile extends ConsumerStatefulWidget {
     required this.adapter,
     this.onTap,
     this.poItemTile,
+    this.expandOnOpen = false,
     this.showShare = false,
     this.onStatusChanged,
   });
@@ -36,8 +40,30 @@ class PurchaseOrderListTile extends ConsumerStatefulWidget {
 }
 
 class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
-  bool _isExpanded = false;
+  late bool _isExpanded;
   bool _isUpdating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isExpanded = widget.expandOnOpen;
+    if (widget.expandOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _markAsOpened();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PurchaseOrderListTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.expandOnOpen && !oldWidget.expandOnOpen) {
+      setState(() => _isExpanded = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _markAsOpened();
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -131,6 +157,20 @@ class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
   }
 
   Future<void> _handleTap() async {
+    await _markAsOpened();
+
+    if (!mounted) return;
+    final onTap = widget.onTap;
+    if (onTap != null) {
+      onTap();
+    } else {
+      await ref
+          .read(cartControllerProvider)
+          .editPurchaseOrder(context, widget.entity);
+    }
+  }
+
+  Future<void> _markAsOpened() async {
     final poId = widget.entity.poId;
     if (poId != null) {
       try {
@@ -144,16 +184,6 @@ class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
           );
         }
       }
-    }
-
-    if (!mounted) return;
-    final onTap = widget.onTap;
-    if (onTap != null) {
-      onTap();
-    } else {
-      await ref
-          .read(cartControllerProvider)
-          .editPurchaseOrder(context, widget.entity);
     }
   }
 
@@ -239,7 +269,11 @@ class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
         if (itemCount > 0)
           _ExpandToggle(
             isExpanded: _isExpanded,
-            onToggle: () => setState(() => _isExpanded = !_isExpanded),
+            onToggle: () {
+              final isExpanding = !_isExpanded;
+              setState(() => _isExpanded = isExpanding);
+              if (isExpanding) unawaited(_markAsOpened());
+            },
           ),
         _StatItem(label: 'Items', value: '$itemCount'),
         _StatItem(
