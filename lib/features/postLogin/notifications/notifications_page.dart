@@ -64,38 +64,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     }
   }
 
-  Future<void> _openNotification(Map<String, dynamic> notification) async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return;
-
-    final notificationId = notification['notification_id'] as String;
-    if (notification['read_at'] == null) {
-      try {
-        final readAt = DateTime.now().toUtc().toIso8601String();
-        await _client
-            .from('user_notifications')
-            .update({'read_at': readAt})
-            .eq('notification_id', notificationId)
-            .eq('user_id', userId);
-
-        if (!mounted) return;
-        setState(() {
-          notification['read_at'] = readAt;
-        });
-      } catch (error) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not mark notification as read: $error'),
-          ),
-        );
-        return;
-      }
-    }
-
+  void _openNotification(Map<String, dynamic> notification) {
     final poId = notification['po_id']?.toString();
     if (poId != null && poId.isNotEmpty) {
-      context.go(PurchaseOrdersRoutesJson.viewPurchaseOrderRoute(poId));
+      context.goNamed(PurchaseOrdersRoutesJson.listRouteName);
     }
   }
 

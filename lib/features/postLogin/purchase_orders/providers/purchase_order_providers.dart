@@ -49,6 +49,43 @@ final purchaseOrdersStreamProvider =
       return service.streamEntities();
     });
 
+/// Purchase orders with notifications the signed-in user has not opened yet.
+final unopenedPurchaseOrderIdsProvider =
+    FutureProvider.autoDispose<Set<String>>((ref) async {
+      final client = ref.watch(supabaseClientProvider);
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) return <String>{};
+
+      final notifications = await client
+          .from('user_notifications')
+          .select('po_id')
+          .eq('user_id', userId)
+          .isFilter('read_at', null);
+
+      return notifications
+          .map((notification) => notification['po_id'])
+          .whereType<String>()
+          .toSet();
+    });
+
+Future<void> markPurchaseOrderNotificationsOpened(
+  WidgetRef ref,
+  String poId,
+) async {
+  final client = ref.read(supabaseClientProvider);
+  final userId = client.auth.currentUser?.id;
+  if (userId == null) return;
+
+  await client
+      .from('user_notifications')
+      .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+      .eq('user_id', userId)
+      .eq('po_id', poId)
+      .isFilter('read_at', null);
+
+  ref.invalidate(unopenedPurchaseOrderIdsProvider);
+}
+
 /// Fetch a single purchase order by ID
 /// Uses FutureProvider.autoDispose.family for efficient caching and cleanup
 final purchaseOrderByIdProvider = FutureProvider.autoDispose

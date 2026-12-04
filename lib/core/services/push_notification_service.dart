@@ -21,6 +21,7 @@ class PushNotificationService {
   StreamSubscription<RemoteMessage>? _openedSubscription;
   StreamSubscription<String>? _tokenRefreshSubscription;
   void Function(String poId)? _onNotificationTap;
+  void Function(String poId)? _onNotificationReceived;
   String? _activeUserId;
   String? _activeRoleName;
   String? _registeredToken;
@@ -36,10 +37,12 @@ class PushNotificationService {
 
   Future<void> initialize({
     required void Function(String poId) onNotificationTap,
+    void Function(String poId)? onNotificationReceived,
   }) async {
     if (!_isAvailable || _initialized) return;
 
     _onNotificationTap = onNotificationTap;
+    _onNotificationReceived = onNotificationReceived;
     await _localNotifications.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -62,6 +65,10 @@ class PushNotificationService {
         ?.createNotificationChannel(channel);
 
     _foregroundSubscription = FirebaseMessaging.onMessage.listen((message) {
+      final poId = message.data['po_id']?.toString();
+      if (poId != null && poId.isNotEmpty) {
+        _onNotificationReceived?.call(poId);
+      }
       unawaited(
         _showForegroundNotification(message).catchError((
           Object error,

@@ -138,10 +138,11 @@ class MainApp extends ConsumerStatefulWidget {
   ConsumerState<MainApp> createState() => _MainAppState();
 }
 
-class _MainAppState extends ConsumerState<MainApp> {
+class _MainAppState extends ConsumerState<MainApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     // Initialize auth listener using the provider
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -149,8 +150,11 @@ class _MainAppState extends ConsumerState<MainApp> {
       final pushNotificationService = ref.read(pushNotificationServiceProvider);
       try {
         await pushNotificationService.initialize(
-          onNotificationTap: (poId) {
-            router.go(PurchaseOrdersRoutesJson.viewPurchaseOrderRoute(poId));
+          onNotificationTap: (_) {
+            router.goNamed(PurchaseOrdersRoutesJson.listRouteName);
+          },
+          onNotificationReceived: (_) {
+            ref.invalidate(unopenedPurchaseOrderIdsProvider);
           },
         );
       } catch (error, stackTrace) {
@@ -175,6 +179,19 @@ class _MainAppState extends ConsumerState<MainApp> {
         debugPrint('Could not handle notification launch: $error\n$stackTrace');
       }
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(unopenedPurchaseOrderIdsProvider);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override

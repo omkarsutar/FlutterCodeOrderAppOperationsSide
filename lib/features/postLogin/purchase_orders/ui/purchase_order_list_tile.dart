@@ -6,6 +6,7 @@ import 'package:flutter_supabase_order_app_mobile/core/utils/date_utils.dart';
 import '../../../../core/services/entity_service.dart';
 import '../../po_items/po_item_barrel.dart';
 import '../model/purchase_order_model.dart';
+import '../providers/purchase_order_providers.dart';
 import '../providers/purchase_order_tile_logic.dart';
 import '../../cart/providers/cart_controller.dart';
 import 'widgets/po_shop_route_info.dart';
@@ -43,9 +44,14 @@ class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
     final theme = Theme.of(context);
     final isRbacReady = ref.watch(rbacInitializationProvider);
     final rbacService = ref.watch(rbacServiceProvider);
+    final unopenedPoIds =
+        ref.watch(unopenedPurchaseOrderIdsProvider).value ?? const <String>{};
 
     final canUpdate = isRbacReady && rbacService.canUpdate('purchase_order');
     final canDelete = isRbacReady && rbacService.canDelete('purchase_order');
+    final hasUnreadNotification =
+        widget.entity.poId != null &&
+        unopenedPoIds.contains(widget.entity.poId);
 
     final dateStr = widget.entity.createdAt != null
         ? formatTimestamp(widget.entity.createdAt!)
@@ -71,20 +77,20 @@ class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap:
-            widget.onTap ??
-            () {
-              ref
-                  .read(cartControllerProvider)
-                  .editPurchaseOrder(context, widget.entity);
-            },
+        onTap: _handleTap,
         child: Padding(
           padding: const EdgeInsets.all(12.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (widget.poItemTile != true) ...[
-                _buildHeader(theme, dateStr, status, canUpdate),
+                _buildHeader(
+                  theme,
+                  dateStr,
+                  status,
+                  canUpdate,
+                  hasUnreadNotification,
+                ),
                 const SizedBox(height: 8),
               ],
               PoShopRouteInfo(
@@ -111,8 +117,12 @@ class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
               if (commentStr.isNotEmpty)
                 _buildComment(theme, 'User Comment', commentStr),
               if (adminCommentStr.isNotEmpty)
-                _buildComment(theme, 'Admin Comment', adminCommentStr,
-                    color: Colors.red.shade700),
+                _buildComment(
+                  theme,
+                  'Admin Comment',
+                  adminCommentStr,
+                  color: Colors.red.shade700,
+                ),
             ],
           ),
         ),
@@ -120,11 +130,39 @@ class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
     );
   }
 
+  Future<void> _handleTap() async {
+    final poId = widget.entity.poId;
+    if (poId != null) {
+      try {
+        await markPurchaseOrderNotificationsOpened(ref, poId);
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Could not update notification status: $error'),
+            ),
+          );
+        }
+      }
+    }
+
+    if (!mounted) return;
+    final onTap = widget.onTap;
+    if (onTap != null) {
+      onTap();
+    } else {
+      await ref
+          .read(cartControllerProvider)
+          .editPurchaseOrder(context, widget.entity);
+    }
+  }
+
   Widget _buildHeader(
     ThemeData theme,
     String dateStr,
     String status,
     bool canUpdate,
+    bool hasUnreadNotification,
   ) {
     final statusColor = PurchaseOrderTileLogic.getStatusColor(status);
 
@@ -139,6 +177,23 @@ class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
             ),
           ),
         ),
+        if (hasUnreadNotification) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.errorContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              'NEW',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onErrorContainer,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
         if (_isUpdating)
           const SizedBox(
             width: 16,
@@ -202,7 +257,12 @@ class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
     );
   }
 
-  Widget _buildComment(ThemeData theme, String title, String commentStr, {Color? color}) {
+  Widget _buildComment(
+    ThemeData theme,
+    String title,
+    String commentStr, {
+    Color? color,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(top: 8.0),
       child: Text(
@@ -231,8 +291,9 @@ class _StatusSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final currentStatus = status.toLowerCase();
-    final isValidStatus =
-        PurchaseOrderTileLogic.statusOptions.contains(currentStatus);
+    final isValidStatus = PurchaseOrderTileLogic.statusOptions.contains(
+      currentStatus,
+    );
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8),
