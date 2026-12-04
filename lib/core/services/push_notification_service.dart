@@ -178,6 +178,16 @@ class PushNotificationService {
     await _tokenRefreshSubscription?.cancel();
   }
 
+  Future<void> dismissPurchaseOrderNotifications(String poId) async {
+    if (!_isAvailable || !_initialized) return;
+
+    await _localNotifications.cancel(
+      id: _notificationIdForPoId(poId),
+      tag: poId,
+    );
+    await _localNotifications.cancel(id: 0, tag: poId);
+  }
+
   Future<String?> _getFcmToken() async {
     // The Edge Function sends to FCM registration tokens, not Firebase
     // Installation IDs returned by the newer register/onRegistered API.
@@ -226,15 +236,16 @@ class PushNotificationService {
   Future<void> _showForegroundNotification(RemoteMessage message) async {
     final poId = message.data['po_id']?.toString();
     await _localNotifications.show(
-      id:
-          (message.messageId?.hashCode ??
-              DateTime.now().millisecondsSinceEpoch) &
-          0x7fffffff,
+      id: poId == null
+          ? (message.messageId?.hashCode ??
+                    DateTime.now().millisecondsSinceEpoch) &
+                0x7fffffff
+          : _notificationIdForPoId(poId),
       title: message.notification?.title ?? 'New purchase order',
       body:
           message.notification?.body ??
           'A new purchase order is ready to review.',
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
@@ -242,10 +253,19 @@ class PushNotificationService {
               'Updates when purchase orders are ready to review.',
           importance: Importance.high,
           priority: Priority.high,
+          tag: poId,
         ),
       ),
       payload: poId,
     );
+  }
+
+  int _notificationIdForPoId(String poId) {
+    var hash = 0x811c9dc5;
+    for (final codeUnit in poId.codeUnits) {
+      hash = ((hash ^ codeUnit) * 0x01000193) & 0x7fffffff;
+    }
+    return hash == 0 ? 1 : hash;
   }
 
   void _openPurchaseOrder(String? poId) {

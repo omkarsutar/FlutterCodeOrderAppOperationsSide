@@ -179,7 +179,9 @@ class _PurchaseOrderListTileState extends ConsumerState<PurchaseOrderListTile> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Could not update notification status: $error'),
+              content: Text(
+                'Could not mark this PO opened or dismiss its notification: $error',
+              ),
             ),
           );
         }

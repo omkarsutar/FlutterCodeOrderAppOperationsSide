@@ -143,7 +143,7 @@ async function sendFcmMessage(
           },
           android: {
             priority: "HIGH",
-            notification: { channel_id: "purchase_orders" },
+            notification: { channel_id: "purchase_orders", tag: poId },
           },
         },
       }),

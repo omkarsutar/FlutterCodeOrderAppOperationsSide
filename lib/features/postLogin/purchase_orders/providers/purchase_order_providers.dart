@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/auth_providers.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/services/entity_service.dart';
 import 'package:collection/collection.dart';
@@ -84,6 +85,9 @@ Future<void> markPurchaseOrderNotificationsOpened(
       .isFilter('read_at', null);
 
   ref.invalidate(unopenedPurchaseOrderIdsProvider);
+  await ref
+      .read(pushNotificationServiceProvider)
+      .dismissPurchaseOrderNotifications(poId);
 }
 
 /// Fetch a single purchase order by ID
