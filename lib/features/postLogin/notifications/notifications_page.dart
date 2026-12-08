@@ -16,6 +16,7 @@ class NotificationsPage extends ConsumerStatefulWidget {
 
 class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   List<Map<String, dynamic>> _notifications = [];
+  Map<String, Map<String, dynamic>> _purchaseOrderDetailsById = {};
   bool _isLoading = true;
   String? _loadError;
 
@@ -77,11 +78,47 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         }
       }
 
+      final legacyPoIds = notifications
+          .where((notification) {
+            final body = notification['body']?.toString();
+            return notification['po_id'] != null &&
+                (body == 'A new purchase order is ready to review.' ||
+                    body?.startsWith('PO ID: ') == true);
+          })
+          .map((notification) => notification['po_id'].toString())
+          .toSet()
+          .toList();
+      var purchaseOrderDetailsById = <String, Map<String, dynamic>>{};
+      String? detailsLoadWarning;
+
+      if (legacyPoIds.isNotEmpty) {
+        try {
+          final orderRows = await _client
+              .from('view_purchase_orders')
+              .select('po_id, po_shop_id_label, po_route_id_label')
+              .inFilter('po_id', legacyPoIds);
+
+          purchaseOrderDetailsById = {
+            for (final order in orderRows)
+              order['po_id'].toString(): Map<String, dynamic>.from(order),
+          };
+        } catch (error) {
+          detailsLoadWarning =
+              'Could not load shop and route details for older notifications: $error';
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _notifications = notifications;
+        _purchaseOrderDetailsById = purchaseOrderDetailsById;
         _isLoading = false;
       });
+      if (detailsLoadWarning != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(detailsLoadWarning)));
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -105,6 +142,40 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final timestamp = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
     if (timestamp == null) return '';
     return DateFormat('d MMM yyyy, h:mm a').format(timestamp);
+  }
+
+  String _notificationTitle(Map<String, dynamic> notification) {
+    final title = notification['title']?.toString() ?? 'New purchase order';
+    final poId = notification['po_id']?.toString();
+    if (poId != null && title == 'New purchase order') {
+      return 'New purchase order #${poId.substring(0, 8).toUpperCase()}';
+    }
+    return title;
+  }
+
+  String _notificationBody(Map<String, dynamic> notification) {
+    if (notification['po_id'] == null) {
+      return 'This purchase order was deleted.';
+    }
+
+    final body =
+        notification['body']?.toString() ??
+        'A new purchase order is ready to review.';
+    if (body == 'A new purchase order is ready to review.' ||
+        body.startsWith('PO ID: ')) {
+      final poId = notification['po_id'].toString();
+      final order = _purchaseOrderDetailsById[poId];
+      final shopName = order?['po_shop_id_label']?.toString();
+      final routeName = order?['po_route_id_label']?.toString();
+      final details = <String>[
+        if (shopName != null && shopName.isNotEmpty) 'Shop: $shopName',
+        if (routeName != null && routeName.isNotEmpty) 'Route: $routeName',
+      ];
+      if (details.isNotEmpty) return details.join(' • ');
+      if (body.startsWith('PO ID: ')) return body;
+      return 'PO ID: $poId';
+    }
+    return body;
   }
 
   @override
@@ -174,7 +245,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               color: isUnread ? theme.colorScheme.primary : null,
             ),
             title: Text(
-              notification['title']?.toString() ?? 'New purchase order',
+              _notificationTitle(notification),
               style: TextStyle(
                 fontWeight: isUnread ? FontWeight.w700 : FontWeight.w400,
               ),
@@ -182,11 +253,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  isPurchaseOrderDeleted
-                      ? 'This purchase order was deleted.'
-                      : notification['body']?.toString() ?? '',
-                ),
+                Text(_notificationBody(notification)),
                 const SizedBox(height: 4),
                 Text(
                   _formatTimestamp(notification['created_at']),

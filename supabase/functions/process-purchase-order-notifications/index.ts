@@ -7,6 +7,12 @@ type NotificationEvent = {
   attempt_count: number;
 };
 
+type PurchaseOrderDetails = {
+  po_id: string;
+  po_shop_id_label: string | null;
+  po_route_id_label: string | null;
+};
+
 type ServiceAccount = {
   client_email: string;
   private_key: string;
@@ -22,6 +28,44 @@ type FcmErrorBody = {
 
 const maxAttempts = 5;
 const claimLimit = 25;
+
+function purchaseOrderNotificationContent(
+  poId: string,
+  shopName: string | null,
+  routeName: string | null,
+): {
+  title: string;
+  body: string;
+} {
+  const shop = shopName?.trim() || "Unknown shop";
+  const route = routeName?.trim() || "Unknown route";
+  return {
+    title: `New purchase order #${poId.slice(0, 8).toUpperCase()}`,
+    body: `Shop: ${shop} • Route: ${route}`,
+  };
+}
+
+async function loadPurchaseOrderDetails(
+  client: ReturnType<typeof createClient>,
+  events: NotificationEvent[],
+): Promise<Map<string, PurchaseOrderDetails>> {
+  const poIds = [...new Set(events.map((event) => event.po_id))];
+  const { data, error } = await client
+    .from("view_purchase_orders")
+    .select("po_id, po_shop_id_label, po_route_id_label")
+    .in("po_id", poIds);
+
+  if (error) {
+    throw new Error(`Could not load purchase-order details: ${error.message}`);
+  }
+
+  return new Map(
+    ((data ?? []) as PurchaseOrderDetails[]).map((order) => [
+      order.po_id,
+      order,
+    ] as const),
+  );
+}
 
 function requiredEnv(name: string): string {
   const value = Deno.env.get(name);
@@ -121,7 +165,14 @@ async function sendFcmMessage(
   accessToken: string,
   token: string,
   poId: string,
+  shopName: string | null,
+  routeName: string | null,
 ): Promise<{ invalidToken: boolean; error?: string }> {
+  const notification = purchaseOrderNotificationContent(
+    poId,
+    shopName,
+    routeName,
+  );
   const response = await fetch(
     `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
     {
@@ -134,8 +185,8 @@ async function sendFcmMessage(
         message: {
           token,
           notification: {
-            title: "New purchase order",
-            body: "A new purchase order is ready to review.",
+            title: notification.title,
+            body: notification.body,
           },
           data: {
             event_type: "purchase_order_confirmed",
@@ -241,6 +292,11 @@ Deno.serve(async (request) => {
       return jsonResponse(200, { claimed: 0, sent: 0, retried: 0, failed: 0 });
     }
 
+    const purchaseOrdersById = await loadPurchaseOrderDetails(
+      client,
+      claimedEvents,
+    );
+
     const { data: users, error: usersError } = await client
       .from("users")
       .select("user_id, rbac_roles!inner(role_name)")
@@ -251,16 +307,22 @@ Deno.serve(async (request) => {
 
     const userIds = [...new Set((users ?? []).map((user) => user.user_id))];
     if (userIds.length > 0) {
-      const notificationRows = claimedEvents.flatMap((event) =>
-        userIds.map((userId) => ({
+      const notificationRows = claimedEvents.flatMap((event) => {
+        const order = purchaseOrdersById.get(event.po_id);
+        const content = purchaseOrderNotificationContent(
+          event.po_id,
+          order?.po_shop_id_label ?? null,
+          order?.po_route_id_label ?? null,
+        );
+        return userIds.map((userId) => ({
           user_id: userId,
           event_id: event.event_id,
           po_id: event.po_id,
           event_type: event.event_type,
-          title: "New purchase order",
-          body: "A new purchase order is ready to review.",
-        }))
-      );
+          title: content.title,
+          body: content.body,
+        }));
+      });
       const { error: notificationsError } = await client
         .from("user_notifications")
         .upsert(notificationRows, {
@@ -331,6 +393,8 @@ Deno.serve(async (request) => {
               accessToken,
               token,
               event.po_id,
+              purchaseOrdersById.get(event.po_id)?.po_shop_id_label ?? null,
+              purchaseOrdersById.get(event.po_id)?.po_route_id_label ?? null,
             ),
           })),
         );
