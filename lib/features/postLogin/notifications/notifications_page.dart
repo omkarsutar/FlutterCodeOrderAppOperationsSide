@@ -50,9 +50,36 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           .order('created_at', ascending: false)
           .limit(100);
 
+      final notifications = List<Map<String, dynamic>>.from(rows);
+      final deletedUnreadNotifications = notifications
+          .where(
+            (notification) =>
+                notification['po_id'] == null &&
+                notification['read_at'] == null,
+          )
+          .toList();
+
+      if (deletedUnreadNotifications.isNotEmpty) {
+        final readAt = DateTime.now().toUtc().toIso8601String();
+        final notificationIds = deletedUnreadNotifications
+            .map((notification) => notification['notification_id'] as String)
+            .toList();
+
+        await _client
+            .from('user_notifications')
+            .update({'read_at': readAt})
+            .eq('user_id', userId)
+            .inFilter('notification_id', notificationIds)
+            .isFilter('read_at', null);
+
+        for (final notification in deletedUnreadNotifications) {
+          notification['read_at'] = readAt;
+        }
+      }
+
       if (!mounted) return;
       setState(() {
-        _notifications = List<Map<String, dynamic>>.from(rows);
+        _notifications = notifications;
         _isLoading = false;
       });
     } catch (error) {
@@ -139,6 +166,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         itemBuilder: (context, index) {
           final notification = _notifications[index];
           final isUnread = notification['read_at'] == null;
+          final isPurchaseOrderDeleted = notification['po_id'] == null;
 
           return ListTile(
             leading: Icon(
@@ -154,7 +182,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(notification['body']?.toString() ?? ''),
+                Text(
+                  isPurchaseOrderDeleted
+                      ? 'This purchase order was deleted.'
+                      : notification['body']?.toString() ?? '',
+                ),
                 const SizedBox(height: 4),
                 Text(
                   _formatTimestamp(notification['created_at']),
@@ -165,7 +197,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             trailing: isUnread
                 ? Icon(Icons.circle, size: 10, color: theme.colorScheme.primary)
                 : null,
-            onTap: () => _openNotification(notification),
+            onTap: isPurchaseOrderDeleted
+                ? null
+                : () => _openNotification(notification),
           );
         },
       ),
