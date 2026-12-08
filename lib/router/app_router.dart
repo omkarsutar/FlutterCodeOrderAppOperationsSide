@@ -27,6 +27,7 @@ import '../features/preLogin/welcome_page.dart';
 import '../features/auth/auth_page.dart';
 import '../features/postLogin/cart/cart_barrel.dart';
 import '../features/postLogin/notifications/notifications_page.dart';
+import '../features/postLogin/notification_campaigns/notification_campaigns_page.dart';
 import '../shared/widgets/shared_widget_barrel.dart';
 import '../core/routing/module_route_generator.dart';
 import '../core/services/rbac_service.dart';
@@ -160,6 +161,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       );
 
       if (isLoggedIn && routeName != null) {
+        if (routeName == AppRoute.notificationCampaignsName &&
+            !['admin', 'manager'].contains(roleName)) {
+          return AppRoute.unauthorized;
+        }
+
         final permission = ModuleRouteRegistry.getRoutePermission(routeName);
 
         if (permission != null) {
@@ -220,6 +226,11 @@ final authRoutes = [
     name: AppRoute.notificationsName,
     path: AppRoute.notifications,
     builder: (context, state) => const NotificationsPage(),
+  ),
+  GoRoute(
+    name: AppRoute.notificationCampaignsName,
+    path: AppRoute.notificationCampaigns,
+    builder: (context, state) => const NotificationCampaignsPage(),
   ),
   GoRoute(
     name: AppRoute.cartName,
