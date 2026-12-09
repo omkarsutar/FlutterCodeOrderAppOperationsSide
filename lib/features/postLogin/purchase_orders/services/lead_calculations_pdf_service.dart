@@ -180,7 +180,7 @@ class LeadCalculationsPdfService {
         value,
         maxLines: 1,
         overflow: pw.TextOverflow.clip,
-        style: pw.TextStyle(font: font, fontSize: 7),
+        style: pw.TextStyle(font: font, fontSize: 8),
       ),
     );
   }

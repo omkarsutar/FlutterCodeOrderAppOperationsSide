@@ -188,23 +188,27 @@ class _PurchaseOrderListPageRiverpodState
         child: Column(
           children: [
             RouteLabelWidget(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const LeadCalculationsPage(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.calculate_outlined),
-                  label: const Text('Lead Calculations'),
+            if (listState.selectedStatus == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const LeadCalculationsPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.calculate_outlined),
+                    label: const Text('Lead Calculations'),
+                  ),
                 ),
               ),
-            ),
             // Search Bar
             Padding(
               padding: const EdgeInsets.symmetric(
