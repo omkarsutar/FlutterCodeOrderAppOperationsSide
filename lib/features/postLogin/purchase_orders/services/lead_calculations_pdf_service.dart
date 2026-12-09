@@ -118,12 +118,12 @@ class LeadCalculationsPdfService {
       border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.45),
       columnWidths: isMrpSection
           ? const {
-              0: pw.FixedColumnWidth(130),
-              1: pw.FixedColumnWidth(45),
-              2: pw.FixedColumnWidth(45),
-              3: pw.FixedColumnWidth(57),
+              0: pw.IntrinsicColumnWidth(),
+              1: pw.IntrinsicColumnWidth(),
+              2: pw.IntrinsicColumnWidth(),
+              3: pw.IntrinsicColumnWidth(),
             }
-          : const {0: pw.FixedColumnWidth(207), 1: pw.FixedColumnWidth(70)},
+          : const {0: pw.IntrinsicColumnWidth(), 1: pw.IntrinsicColumnWidth()},
       children: [
         pw.TableRow(
           decoration: const pw.BoxDecoration(color: PdfColors.grey200),
