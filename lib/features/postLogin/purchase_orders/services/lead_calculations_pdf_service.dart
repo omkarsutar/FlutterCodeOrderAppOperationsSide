@@ -29,10 +29,6 @@ class LeadCalculationsPdfService {
     final goliBiscuit = data.sections.firstWhere(
       (section) => section.title == LeadCalculationData.goliBiscuit,
     );
-    final boxSplitAt = (box.rows.length / 2).ceil();
-    final leftBox = _sectionWithRows(box, box.rows.take(boxSplitAt).toList());
-    final rightBox = _sectionWithRows(box, box.rows.skip(boxSplitAt).toList());
-
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
@@ -62,23 +58,17 @@ class LeadCalculationsPdfService {
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Expanded(
-                    child: pw.Column(
-                      children: [
-                        _sectionTable(leftBox, assets),
-                        pw.SizedBox(height: 8),
-                        _sectionTable(essence, assets),
-                      ],
-                    ),
+                    child: pw.Column(children: [_sectionTable(box, assets)]),
                   ),
                   pw.SizedBox(width: 8),
                   pw.Expanded(
                     child: pw.Column(
                       children: [
-                        _sectionTable(rightBox, assets),
-                        pw.SizedBox(height: 8),
                         _sectionTable(aata, assets),
                         pw.SizedBox(height: 8),
                         _sectionTable(goliBiscuit, assets),
+                        pw.SizedBox(height: 8),
+                        _sectionTable(essence, assets),
                       ],
                     ),
                   ),
@@ -128,12 +118,12 @@ class LeadCalculationsPdfService {
       border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.45),
       columnWidths: isMrpSection
           ? const {
-              0: pw.FlexColumnWidth(2.35),
-              1: pw.FlexColumnWidth(0.55),
-              2: pw.FlexColumnWidth(0.85),
-              3: pw.FlexColumnWidth(0.95),
+              0: pw.FixedColumnWidth(130),
+              1: pw.FixedColumnWidth(45),
+              2: pw.FixedColumnWidth(45),
+              3: pw.FixedColumnWidth(57),
             }
-          : const {0: pw.FlexColumnWidth(2), 1: pw.FlexColumnWidth(1)},
+          : const {0: pw.FixedColumnWidth(207), 1: pw.FixedColumnWidth(70)},
       children: [
         pw.TableRow(
           decoration: const pw.BoxDecoration(color: PdfColors.grey200),
@@ -198,13 +188,4 @@ class LeadCalculationsPdfService {
   static String _formatNumber(double value) => value == value.roundToDouble()
       ? value.toInt().toString()
       : value.toStringAsFixed(1);
-
-  static LeadCalculationSection _sectionWithRows(
-    LeadCalculationSection source,
-    List<LeadCalculationRow> rows,
-  ) => LeadCalculationSection(
-    title: source.title,
-    calculateMrp: source.calculateMrp,
-    rows: rows,
-  );
 }
