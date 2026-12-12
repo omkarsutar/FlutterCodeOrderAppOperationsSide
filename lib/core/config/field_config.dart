@@ -41,6 +41,7 @@ class FieldConfig {
   final List<String>? dropdownOptions;
   final String? prefix; // e.g. '₹ ' for currency fields
   final String? suffix; // e.g. ' kg' for weight fields
+  final Object? defaultValue;
 
   FieldConfig({
     required this.name,
@@ -55,6 +56,7 @@ class FieldConfig {
     this.dropdownOptions,
     this.prefix,
     this.suffix,
+    this.defaultValue,
   });
 
   factory FieldConfig.fromJson(Map<String, dynamic> json) {
@@ -78,6 +80,7 @@ class FieldConfig {
           : null,
       prefix: json['prefix'] as String?,
       suffix: json['suffix'] as String?,
+      defaultValue: json['defaultValue'],
     );
   }
 
@@ -95,6 +98,7 @@ class FieldConfig {
       if (dropdownSource != null) 'dropdownSource': dropdownSource!.toJson(),
       if (prefix != null) 'prefix': prefix,
       if (suffix != null) 'suffix': suffix,
+      if (defaultValue != null) 'defaultValue': defaultValue,
     };
   }
 }

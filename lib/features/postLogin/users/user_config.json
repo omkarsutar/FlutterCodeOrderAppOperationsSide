@@ -65,6 +65,15 @@
             "visibleInForm": true
         },
         {
+            "name": "is_active",
+            "label": "Account Active",
+            "type": "switchField",
+            "required": false,
+            "defaultValue": true,
+            "visibleInList": false,
+            "visibleInForm": true
+        },
+        {
             "name": "created_at",
             "label": "Created At",
             "type": "text",

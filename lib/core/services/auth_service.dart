@@ -120,6 +120,7 @@ class AuthService {
             }
           }
           await loadAndStoreUserProfile();
+          if (_client.auth.currentUser == null) return;
           await syncPushNotificationToken();
           initializeUserProfileStream();
           _ref.read(routerProvider).refresh();
@@ -153,6 +154,11 @@ class AuthService {
         .single();
 
     final profile = ModelUser.fromMap(userData);
+
+    if (profile.isActive != true) {
+      await signOut();
+      return;
+    }
 
     // Initialize RBAC for the logged-in user BEFORE marking profile as ready
     await _rbacService.initializeRbac(userId);
@@ -192,9 +198,13 @@ class AuthService {
         .from(ModelUserFields.table)
         .stream(primaryKey: [ModelUserFields.userId])
         .eq(ModelUserFields.userId, userId)
-        .listen((snapshot) {
+        .listen((snapshot) async {
           if (snapshot.isNotEmpty) {
             final updatedProfile = ModelUser.fromMap(snapshot.first);
+            if (updatedProfile.isActive != true) {
+              await signOut();
+              return;
+            }
             _ref
                 .read(userProfileStateProvider.notifier)
                 .setProfile(updatedProfile);

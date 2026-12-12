@@ -300,7 +300,8 @@ Deno.serve(async (request) => {
     const { data: users, error: usersError } = await client
       .from("users")
       .select("user_id, rbac_roles!inner(role_name)")
-      .in("rbac_roles.role_name", ["admin", "salesperson"]);
+      .in("rbac_roles.role_name", ["admin", "salesperson"])
+      .eq("is_active", true);
     if (usersError) {
       throw new Error(`Could not load notification recipients: ${usersError.message}`);
     }

@@ -100,7 +100,8 @@ class _EntityFormPageRiverpodState<T>
       // Only initialize controllers for fields visible in form
       if (!field.visibleInForm) continue;
 
-      final defaultValue = widget.defaultValues?[field.name];
+      final defaultValue =
+          widget.defaultValues?[field.name] ?? field.defaultValue;
 
       if (field.type == FieldType.switchField) {
         _switchValues[field.name] = (defaultValue as bool?) ?? false;
