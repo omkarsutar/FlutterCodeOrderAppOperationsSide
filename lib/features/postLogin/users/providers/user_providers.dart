@@ -51,6 +51,7 @@ class UserFormState {
   final String fullName;
   final String? roleId;
   final String? preferredRouteId;
+  final bool isActive;
   final bool isLoading;
   final String? error;
 
@@ -58,6 +59,7 @@ class UserFormState {
     this.fullName = '',
     this.roleId,
     this.preferredRouteId,
+    this.isActive = true,
     this.isLoading = false,
     this.error,
   });
@@ -66,6 +68,7 @@ class UserFormState {
     String? fullName,
     String? roleId,
     String? preferredRouteId,
+    bool? isActive,
     bool? isLoading,
     String? error,
   }) {
@@ -73,6 +76,7 @@ class UserFormState {
       fullName: fullName ?? this.fullName,
       roleId: roleId ?? this.roleId,
       preferredRouteId: preferredRouteId ?? this.preferredRouteId,
+      isActive: isActive ?? this.isActive,
       isLoading: isLoading ?? this.isLoading,
       error: error,
     );
@@ -108,6 +112,11 @@ class UserFormNotifier extends StateNotifier<UserFormState> {
     state = state.copyWith(preferredRouteId: routeId, error: null);
   }
 
+  void updateIsActive(bool isActive) {
+    if (!_mounted) return;
+    state = state.copyWith(isActive: isActive, error: null);
+  }
+
   /// Generic update method for ModuleRouteGenerator
   void updateField(String field, dynamic value) {
     if (!_mounted) return;
@@ -120,6 +129,9 @@ class UserFormNotifier extends StateNotifier<UserFormState> {
         break;
       case ModelUserFields.preferredRouteId:
         updatePreferredRouteId(value as String?);
+        break;
+      case ModelUserFields.isActive:
+        updateIsActive(value as bool);
         break;
     }
   }
@@ -138,6 +150,7 @@ class UserFormNotifier extends StateNotifier<UserFormState> {
         fullName: state.fullName,
         roleId: state.roleId,
         preferredRouteId: state.preferredRouteId,
+        isActive: state.isActive,
       );
 
       if (entityId == null) {
