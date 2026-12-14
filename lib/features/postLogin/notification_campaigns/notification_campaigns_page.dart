@@ -20,10 +20,13 @@ class _NotificationCampaignsPageState extends State<NotificationCampaignsPage> {
 
   List<Map<String, dynamic>> _routes = [];
   List<Map<String, dynamic>> _shops = [];
+  List<Map<String, dynamic>> _products = [];
   List<Map<String, dynamic>> _campaigns = [];
   final Set<String> _selectedShopIds = {};
   String? _selectedRouteId;
   String _campaignType = 'delivery_reminder';
+  String _destinationType = 'default';
+  String? _destinationValue;
   DateTime _scheduledAt = DateTime.now().add(const Duration(minutes: 5));
   bool _isLoading = true;
   bool _isSaving = false;
@@ -60,15 +63,22 @@ class _NotificationCampaignsPageState extends State<NotificationCampaignsPage> {
       final campaigns = await _client
           .from('notification_campaigns')
           .select(
-            'campaign_id, campaign_type, title, body, route_id, scheduled_at, status, last_error, created_at',
+            'campaign_id, campaign_type, title, body, route_id, scheduled_at, status, last_error, created_at, destination_type, destination_value',
           )
           .order('created_at', ascending: false)
           .limit(50);
+      final products = await _client
+          .from('product')
+          .select('product_id, product_name, product_type')
+          .eq('is_active', true)
+          .eq('is_available', true)
+          .order('product_name');
 
       if (!mounted) return;
       setState(() {
         _routes = List<Map<String, dynamic>>.from(routes);
         _campaigns = List<Map<String, dynamic>>.from(campaigns);
+        _products = List<Map<String, dynamic>>.from(products);
         _isLoading = false;
       });
     } catch (error) {
@@ -121,6 +131,14 @@ class _NotificationCampaignsPageState extends State<NotificationCampaignsPage> {
         _titleController.text = 'Special offer';
         _bodyController.clear();
       }
+    });
+  }
+
+  void _updateDestinationType(String? destinationType) {
+    if (destinationType == null || destinationType == _destinationType) return;
+    setState(() {
+      _destinationType = destinationType;
+      _destinationValue = null;
     });
   }
 
@@ -177,6 +195,8 @@ class _NotificationCampaignsPageState extends State<NotificationCampaignsPage> {
           'p_route_id': _selectedRouteId,
           'p_shop_ids': _selectedShopIds.toList(),
           'p_scheduled_at': _scheduledAt.toUtc().toIso8601String(),
+          'p_destination_type': _destinationType,
+          'p_destination_value': _destinationValue,
         },
       );
 
@@ -251,6 +271,36 @@ class _NotificationCampaignsPageState extends State<NotificationCampaignsPage> {
   String _statusLabel(String status) {
     return status.replaceAll('_', ' ').toUpperCase();
   }
+
+  String _destinationLabel(String? destinationType, String? destinationValue) {
+    switch (destinationType) {
+      case 'products':
+        return 'Products';
+      case 'category':
+        return 'Product category: ${destinationValue ?? 'Unknown'}';
+      case 'product':
+        final product = _products.cast<Map<String, dynamic>?>().firstWhere(
+          (item) => item?['product_id']?.toString() == destinationValue,
+          orElse: () => null,
+        );
+        return product == null
+            ? 'Specific product'
+            : 'Product: ${product['product_name']}';
+      case 'notification_history':
+        return 'Notification history';
+      case 'default':
+      default:
+        return 'Default for notification type';
+    }
+  }
+
+  List<String> get _productTypes =>
+      _products
+          .map((product) => product['product_type']?.toString())
+          .whereType<String>()
+          .toSet()
+          .toList()
+        ..sort();
 
   @override
   Widget build(BuildContext context) {
@@ -330,6 +380,86 @@ class _NotificationCampaignsPageState extends State<NotificationCampaignsPage> {
                 ],
                 onChanged: _isSaving ? null : _updateCampaignType,
               ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _destinationType,
+                decoration: const InputDecoration(
+                  labelText: 'Open in app when tapped',
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'default',
+                    child: Text('Default for notification type'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'products',
+                    child: Text('Products catalog'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'category',
+                    child: Text('Product category'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'product',
+                    child: Text('Specific product'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'notification_history',
+                    child: Text('Notification history'),
+                  ),
+                ],
+                onChanged: _isSaving ? null : _updateDestinationType,
+              ),
+              if (_destinationType == 'category') ...[
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: _destinationValue,
+                  decoration: const InputDecoration(
+                    labelText: 'Product category',
+                  ),
+                  items: _productTypes
+                      .map(
+                        (type) =>
+                            DropdownMenuItem(value: type, child: Text(type)),
+                      )
+                      .toList(),
+                  onChanged: _isSaving
+                      ? null
+                      : (value) => setState(() => _destinationValue = value),
+                  validator: (value) =>
+                      _destinationType == 'category' && value == null
+                      ? 'Select a category'
+                      : null,
+                ),
+              ],
+              if (_destinationType == 'product') ...[
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: _destinationValue,
+                  decoration: const InputDecoration(
+                    labelText: 'Product to open',
+                  ),
+                  items: _products
+                      .map(
+                        (product) => DropdownMenuItem(
+                          value: product['product_id'].toString(),
+                          child: Text(
+                            '${product['product_name']} '
+                            '(${product['product_type']})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: _isSaving
+                      ? null
+                      : (value) => setState(() => _destinationValue = value),
+                  validator: (value) =>
+                      _destinationType == 'product' && value == null
+                      ? 'Select a product'
+                      : null,
+                ),
+              ],
               const SizedBox(height: 12),
               TextFormField(
                 controller: _titleController,
@@ -475,6 +605,9 @@ class _NotificationCampaignsPageState extends State<NotificationCampaignsPage> {
               '${_routeName(campaign['route_id']?.toString())} • '
               '${_formatDateTime(campaign['scheduled_at'])} • '
               '${_statusLabel(status)}',
+            ),
+            Text(
+              'Opens: ${_destinationLabel(campaign['destination_type']?.toString(), campaign['destination_value']?.toString())}',
             ),
             if (campaign['last_error'] != null)
               Text(
