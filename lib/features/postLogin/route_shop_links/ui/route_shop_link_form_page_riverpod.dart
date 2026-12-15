@@ -59,6 +59,8 @@ class _RouteShopLinkFormPageRiverpodState<T>
   final Map<String, TextEditingController> _controllers = {};
   final Map<String, bool> _switchValues = {};
   final Map<String, dynamic> _dropdownValues = {}; // Store selected IDs
+  final Map<String, String> _selectorLabels =
+      {}; // Store display labels for selectors
 
   // Track if we have initialized form data from remote entity
   bool _isDataLoaded = false;
@@ -111,6 +113,11 @@ class _RouteShopLinkFormPageRiverpodState<T>
           _dropdownValues[field.name] = field.dropdownOptions!.first;
         }
         // Dropdown doesn't use TextEditingController in this implementation
+      } else if (field.type == FieldType.selector) {
+        if (defaultValue != null) {
+          _dropdownValues[field.name] = defaultValue.toString();
+          _selectorLabels[field.name] = defaultValue.toString();
+        }
       } else {
         _controllers[field.name] = TextEditingController(
           text: defaultValue?.toString(),
@@ -133,9 +140,19 @@ class _RouteShopLinkFormPageRiverpodState<T>
 
       if (field.type == FieldType.switchField) {
         if (value != null) setState(() => _switchValues[field.name] = value);
-      } else if (field.type == FieldType.dropdown) {
+      } else if (field.type == FieldType.dropdown ||
+          field.type == FieldType.selector) {
         if (value != null) {
-          setState(() => _dropdownValues[field.name] = value.toString());
+          setState(() {
+            _dropdownValues[field.name] = value.toString();
+
+            final label = values['${field.name}_label'];
+            if (label != null) {
+              _selectorLabels[field.name] = label.toString();
+            } else {
+              _selectorLabels[field.name] = value.toString();
+            }
+          });
         }
       } else if (value != null) {
         _controllers[field.name]?.text = value.toString();
@@ -153,7 +170,8 @@ class _RouteShopLinkFormPageRiverpodState<T>
     for (var field in widget.fieldConfigs) {
       if (field.type == FieldType.switchField) {
         fieldValues[field.name] = _switchValues[field.name] ?? false;
-      } else if (field.type == FieldType.dropdown) {
+      } else if (field.type == FieldType.dropdown ||
+          field.type == FieldType.selector) {
         fieldValues[field.name] = _dropdownValues[field.name];
       } else {
         fieldValues[field.name] = _controllers[field.name]?.text;
@@ -200,6 +218,8 @@ class _RouteShopLinkFormPageRiverpodState<T>
         return _buildSwitchField(field);
       case FieldType.dropdown:
         return _buildDropdownField(field, dropdownOptions);
+      case FieldType.selector:
+        return _buildSelectorField(field);
       case FieldType.textarea:
         return _buildTextAreaField(field, isFirst: isFirst);
       case FieldType.text:
@@ -269,6 +289,92 @@ class _RouteShopLinkFormPageRiverpodState<T>
                 },
         ),
       ],
+    );
+  }
+
+  Widget _buildSelectorField(FieldConfig field) {
+    final theme = Theme.of(context);
+    final currentValue = _dropdownValues[field.name];
+    final currentLabel = _selectorLabels[field.name] ?? 'Select ${field.label}';
+
+    return FormField<String>(
+      initialValue: currentValue,
+      validator: (value) => _buildValidator(field)?.call(currentValue),
+      builder: (FormFieldState<String> state) {
+        return InkWell(
+          onTap: field.readOnly
+              ? null
+              : () async {
+                  final routeName = field.dropdownSource?.routeName;
+                  if (routeName == null) {
+                    SnackbarUtils.showError(
+                      'No routeName defined for selector',
+                    );
+                    return;
+                  }
+
+                  final result = await context.pushNamed(
+                    routeName,
+                    queryParameters: {'selection': 'true'},
+                  );
+
+                  if (result != null && mounted) {
+                    final valueKey = field.dropdownSource?.valueKey ?? 'id';
+                    final labelKey = field.dropdownSource?.labelKey ?? 'name';
+
+                    String? selectedId;
+                    String? selectedLabel;
+
+                    try {
+                      if (result is Map) {
+                        selectedId = result[valueKey]?.toString();
+                        selectedLabel = result[labelKey]?.toString();
+                      } else {
+                        final map = (result as dynamic).toMap();
+                        selectedId = map[valueKey]?.toString();
+                        selectedLabel = map[labelKey]?.toString();
+                      }
+                    } catch (e) {
+                      debugPrint(
+                        'Failed to extract values from selector result: $e',
+                      );
+                      selectedId = result.toString();
+                      selectedLabel = result.toString();
+                    }
+
+                    if (selectedId != null) {
+                      setState(() {
+                        _dropdownValues[field.name] = selectedId;
+                        _selectorLabels[field.name] =
+                            selectedLabel ?? selectedId!;
+                      });
+                      state.didChange(selectedId);
+                    }
+                  }
+                },
+          child: InputDecorator(
+            decoration: InputDecoration(
+              labelText: field.label,
+              border: const OutlineInputBorder(),
+              errorText: state.errorText,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              suffixIcon: const Icon(Icons.search),
+              helperText: field.readOnly ? 'Read-only' : null,
+            ),
+            child: Text(
+              currentLabel,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: currentValue == null
+                    ? theme.hintColor
+                    : theme.textTheme.bodyLarge?.color,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 

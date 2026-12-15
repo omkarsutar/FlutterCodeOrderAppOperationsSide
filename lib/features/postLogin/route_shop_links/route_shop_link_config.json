@@ -55,12 +55,13 @@
         {
             "name": "shop_id",
             "label": "Shop",
-            "type": "dropdown",
+            "type": "selector",
             "required": true,
             "dropdownSource": {
                 "table": "shops",
                 "valueKey": "shop_id",
-                "labelKey": "shop_name"
+                "labelKey": "shop_name",
+                "routeName": "shops"
             },
             "visibleInList": true,
             "visibleInForm": true

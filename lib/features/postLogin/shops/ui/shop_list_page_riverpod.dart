@@ -110,11 +110,14 @@ class _ShopListPageRiverpodState extends ConsumerState<ShopListPageRiverpod> {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: CustomAppBar(
-        title: getAppBarTitle(tapCondition),
-        showBack: false,
+        title: widget.isSelectionMode
+            ? 'Select ${widget.entityMeta.entityName}'
+            : getAppBarTitle(tapCondition),
+        showBack: widget.isSelectionMode,
       ),
-      drawer: const CustomDrawer(),
-      floatingActionButton: queryParams.isTapConditionEmpty
+      drawer: widget.isSelectionMode ? null : const CustomDrawer(),
+      floatingActionButton:
+          !widget.isSelectionMode && queryParams.isTapConditionEmpty
           ? CreateEntityButton(
               moduleName: widget.rbacModule,
               newRouteName: widget.newRouteName,
