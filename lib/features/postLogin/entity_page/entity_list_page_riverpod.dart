@@ -33,6 +33,9 @@ class EntityListPageRiverpod<T> extends ConsumerStatefulWidget {
   final bool Function(T entity, String query)? searchMatcher;
   final List<String>? searchFields;
 
+  // Optional pre-filter function (e.g. role filter in selection mode)
+  final bool Function(T entity)? entityFilter;
+
   // Custom Item Builder
   final Widget Function(
     BuildContext context,
@@ -53,6 +56,7 @@ class EntityListPageRiverpod<T> extends ConsumerStatefulWidget {
     required this.serviceProvider,
     this.searchMatcher,
     this.searchFields,
+    this.entityFilter,
     this.timestampField,
     required this.newRouteName,
     required this.rbacModule,
@@ -175,11 +179,15 @@ class _EntityListPageRiverpodState<T>
             Expanded(
               child: entitiesAsync.when(
                 data: (entities) {
+                  final baseEntities = widget.entityFilter != null
+                      ? entities.where(widget.entityFilter!).toList()
+                      : entities;
+
                   // Watch the processed view data (SRP: filtering, searching)
                   final filteredEntities = ref.watch(
                     genericListViewLogicProvider((
                       controllerKey: controllerKey,
-                      allEntities: entities,
+                      allEntities: baseEntities,
                       adapter: entityAdapter,
                       searchFields: widget.searchFields,
                       customMatcher: widget.searchMatcher,
@@ -225,14 +233,16 @@ class _EntityListPageRiverpodState<T>
                           context,
                           entity,
                           entityAdapter,
-                          () => context.pushNamed(
-                            widget.viewRouteName,
-                            pathParameters: {
-                              'id': entityAdapter
-                                  .getId(entity, widget.idField)
-                                  .toString(),
-                            },
-                          ),
+                          widget.isSelectionMode
+                              ? () => context.pop(entity)
+                              : () => context.pushNamed(
+                                  widget.viewRouteName,
+                                  pathParameters: {
+                                    'id': entityAdapter
+                                        .getId(entity, widget.idField)
+                                        .toString(),
+                                  },
+                                ),
                         );
                       }
 

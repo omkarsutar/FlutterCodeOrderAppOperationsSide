@@ -79,8 +79,13 @@ class _RetailerShopLinkFormPageState<T>
         genericFormControllerProvider(widget.entityMeta.entityName).notifier,
       );
 
-      // Custom: Load retailers for user_id field
-      _loadRetailers(controller);
+      // Only fetch retailer dropdown options if user_id is configured as a dropdown
+      final userField = widget.fieldConfigs
+          .where((f) => f.name == 'user_id')
+          .firstOrNull;
+      if (userField?.type == FieldType.dropdown) {
+        _loadRetailers(controller);
+      }
 
       // Load other options normally (excluding user_id which we handled)
       final otherFields = widget.fieldConfigs
@@ -388,7 +393,10 @@ class _RetailerShopLinkFormPageState<T>
 
                   final result = await context.pushNamed(
                     routeName,
-                    queryParameters: {'selection': 'true'},
+                    queryParameters: {
+                      'selection': 'true',
+                      if (field.name == 'user_id') 'filterRole': 'retailer',
+                    },
                   );
 
                   if (result != null && mounted) {

@@ -102,8 +102,9 @@ class ModuleRouteGenerator<T> {
         return null;
       },
       builder: (context, state) {
-        // Selection mode parameter is available if needed in future
-        // final isSelectionMode = state.uri.queryParameters['selection'] == 'true';
+        final isSelectionMode =
+            state.uri.queryParameters['selection'] == 'true' ||
+            state.uri.queryParameters['isSelectionMode'] == 'true';
 
         // Use custom List builder if provided
         if (customListBuilder != null) {
@@ -118,6 +119,7 @@ class ModuleRouteGenerator<T> {
           viewRouteName: config.routes.viewRouteName,
           newRouteName: config.routes.newRouteName,
           rbacModule: config.moduleName,
+          isSelectionMode: isSelectionMode,
           // Riverpod providers
           streamProvider: streamProvider,
           adapterProvider: adapterProvider,
