@@ -18,6 +18,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   List<Map<String, dynamic>> _notifications = [];
   Map<String, Map<String, dynamic>> _purchaseOrderDetailsById = {};
   bool _isLoading = true;
+  bool _showUnreadOnly = false;
   String? _loadError;
 
   SupabaseClient get _client => Supabase.instance.client;
@@ -138,10 +139,39 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     }
   }
 
-  String _formatTimestamp(dynamic value) {
+  String _formatTimestamp(dynamic value, {bool timeOnly = false}) {
     final timestamp = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
     if (timestamp == null) return '';
-    return DateFormat('d MMM yyyy, h:mm a').format(timestamp);
+    return DateFormat(
+      timeOnly ? 'h:mm a' : 'd MMM yyyy, h:mm a',
+    ).format(timestamp);
+  }
+
+  String _dayGroupLabel(dynamic value) {
+    final timestamp = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    if (timestamp == null) return 'Earlier';
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final date = DateTime(timestamp.year, timestamp.month, timestamp.day);
+
+    if (date == today) return 'Today';
+    if (date == yesterday) return 'Yesterday';
+    return DateFormat('d MMM yyyy').format(date);
+  }
+
+  List<_NotificationGroup> _groupNotificationsByDay(
+    List<Map<String, dynamic>> notifications,
+  ) {
+    final groups = <String, List<Map<String, dynamic>>>{};
+    for (final notification in notifications) {
+      final label = _dayGroupLabel(notification['created_at']);
+      groups.putIfAbsent(label, () => []).add(notification);
+    }
+    return groups.entries
+        .map((entry) => _NotificationGroup(label: entry.key, items: entry.value))
+        .toList();
   }
 
   String _notificationTitle(Map<String, dynamic> notification) {
@@ -228,48 +258,156 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: _loadNotifications,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: _notifications.length,
-        separatorBuilder: (_, _) => const Divider(height: 1),
-        itemBuilder: (context, index) {
-          final notification = _notifications[index];
-          final isUnread = notification['read_at'] == null;
-          final isPurchaseOrderDeleted = notification['po_id'] == null;
+    final unreadCount = _notifications
+        .where((notification) => notification['read_at'] == null)
+        .length;
+    final visibleNotifications = _showUnreadOnly
+        ? _notifications
+              .where((notification) => notification['read_at'] == null)
+              .toList()
+        : _notifications;
+    final groups = _groupNotificationsByDay(visibleNotifications);
 
-          return ListTile(
-            leading: Icon(
-              isUnread ? Icons.notifications_active : Icons.notifications_none,
-              color: isUnread ? theme.colorScheme.primary : null,
-            ),
-            title: Text(
-              _notificationTitle(notification),
-              style: TextStyle(
-                fontWeight: isUnread ? FontWeight.w700 : FontWeight.w400,
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              ChoiceChip(
+                label: Text('All (${_notifications.length})'),
+                selected: !_showUnreadOnly,
+                onSelected: (_) => setState(() => _showUnreadOnly = false),
               ),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_notificationBody(notification)),
-                const SizedBox(height: 4),
-                Text(
-                  _formatTimestamp(notification['created_at']),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-            trailing: isUnread
-                ? Icon(Icons.circle, size: 10, color: theme.colorScheme.primary)
-                : null,
-            onTap: isPurchaseOrderDeleted
-                ? null
-                : () => _openNotification(notification),
-          );
-        },
-      ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: Text('Unread ($unreadCount)'),
+                selected: _showUnreadOnly,
+                onSelected: (_) => setState(() => _showUnreadOnly = true),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _loadNotifications,
+            child: visibleNotifications.isEmpty
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: const [
+                      SizedBox(height: 140),
+                      Icon(Icons.mark_email_read_outlined, size: 56),
+                      SizedBox(height: 12),
+                      Center(child: Text('No unread notifications')),
+                    ],
+                  )
+                : ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: groups.length,
+                    itemBuilder: (context, groupIndex) {
+                      final group = groups[groupIndex];
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            color: theme.colorScheme.surfaceContainerHighest
+                                .withValues(alpha: 0.6),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  group.label,
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                Text(
+                                  '${group.items.length}',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ...List.generate(group.items.length, (itemIndex) {
+                            final notification = group.items[itemIndex];
+                            final isUnread = notification['read_at'] == null;
+                            final isPurchaseOrderDeleted =
+                                notification['po_id'] == null;
+                            final showTimeOnly = group.label != 'Earlier';
+
+                            return Column(
+                              children: [
+                                ListTile(
+                                  leading: Icon(
+                                    isUnread
+                                        ? Icons.notifications_active
+                                        : Icons.notifications_none,
+                                    color: isUnread
+                                        ? theme.colorScheme.primary
+                                        : null,
+                                  ),
+                                  title: Text(
+                                    _notificationTitle(notification),
+                                    style: TextStyle(
+                                      fontWeight: isUnread
+                                          ? FontWeight.w700
+                                          : FontWeight.w400,
+                                    ),
+                                  ),
+                                  subtitle: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(_notificationBody(notification)),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        _formatTimestamp(
+                                          notification['created_at'],
+                                          timeOnly: showTimeOnly,
+                                        ),
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                  trailing: isUnread
+                                      ? Icon(
+                                          Icons.circle,
+                                          size: 10,
+                                          color: theme.colorScheme.primary,
+                                        )
+                                      : null,
+                                  onTap: isPurchaseOrderDeleted
+                                      ? null
+                                      : () => _openNotification(notification),
+                                ),
+                                if (itemIndex < group.items.length - 1)
+                                  const Divider(height: 1),
+                              ],
+                            );
+                          }),
+                        ],
+                      );
+                    },
+                  ),
+          ),
+        ),
+      ],
     );
   }
+}
+
+class _NotificationGroup {
+  final String label;
+  final List<Map<String, dynamic>> items;
+
+  const _NotificationGroup({required this.label, required this.items});
 }
