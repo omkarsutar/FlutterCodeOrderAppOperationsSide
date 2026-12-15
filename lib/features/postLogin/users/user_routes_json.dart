@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/config/module_config.dart';
 import '../../../core/routing/module_route_generator.dart';
 import '../../../core/services/entity_service.dart';
-import '../entity_page/entity_list_page_riverpod.dart';
 import 'model/user_model.dart';
 import 'providers/user_providers.dart';
+import 'ui/user_list_page_riverpod.dart';
 import 'ui/user_list_tile.dart';
 import 'ui/user_view_page_riverpod.dart';
 
@@ -48,11 +48,9 @@ class UsersRoutesJson {
         final isSelectionMode =
             state.uri.queryParameters['selection'] == 'true' ||
             state.uri.queryParameters['isSelectionMode'] == 'true';
-        final filterRole = state.uri.queryParameters['filterRole']
-            ?.trim()
-            .toLowerCase();
+        final filterRole = state.uri.queryParameters['filterRole'];
 
-        return EntityListPageRiverpod<ModelUser>(
+        return UserListPageRiverpod(
           entityMeta: _config.entityMeta,
           fieldConfigs: _config.fields,
           idField: _config.table.idField,
@@ -61,13 +59,7 @@ class UsersRoutesJson {
           newRouteName: _config.routes.newRouteName,
           rbacModule: _config.moduleName,
           isSelectionMode: isSelectionMode,
-          entityFilter: (filterRole != null && filterRole.isNotEmpty)
-              ? (user) =>
-                    user.resolvedLabels['${ModelUserFields.roleId}_label']
-                        ?.toString()
-                        .toLowerCase() ==
-                    filterRole
-              : null,
+          initialRoleFilter: filterRole,
           streamProvider: usersStreamProvider,
           adapterProvider: entityAdapterProvider,
           serviceProvider: entityServiceProvider,
