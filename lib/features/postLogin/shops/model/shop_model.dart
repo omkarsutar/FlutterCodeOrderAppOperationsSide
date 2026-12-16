@@ -13,6 +13,7 @@ class ModelShopFields {
   static const String shopMobile2 = 'shop_mobile_2';
   static const String shopPersonName = 'shop_person_name';
   static const String isActive = 'is_active';
+  static const String retailerAppSaved = 'retailer_app_saved';
   static const String shopLocationUrl = 'shop_location_url';
   static const String shopLandmark = 'shop_landmark';
   static const String shopAddress = 'shop_address';
@@ -34,6 +35,7 @@ class ModelShopFields {
     shopMobile2: 'Mobile 2',
     shopPersonName: 'Contact Person',
     isActive: 'Is Active',
+    retailerAppSaved: 'Retailer App Saved',
     shopLocationUrl: 'Location URL',
     shopLandmark: 'Landmark',
     shopAddress: 'Address',
@@ -59,6 +61,7 @@ class ModelShop {
   final String? shopMobile2;
   final String? shopPersonName;
   final bool isActive; // default true
+  final bool retailerAppSaved; // default false
   final String? shopLocationUrl;
   final String? shopLandmark;
   final String? shopAddress;
@@ -81,6 +84,7 @@ class ModelShop {
     this.shopMobile2,
     this.shopPersonName,
     this.isActive = true,
+    this.retailerAppSaved = false,
     this.shopLocationUrl,
     this.shopLandmark,
     this.shopAddress,
@@ -114,6 +118,7 @@ class ModelShop {
       shopMobile2: map[ModelShopFields.shopMobile2],
       shopPersonName: map[ModelShopFields.shopPersonName],
       isActive: map[ModelShopFields.isActive] ?? true,
+      retailerAppSaved: map[ModelShopFields.retailerAppSaved] as bool? ?? false,
       shopLocationUrl: map[ModelShopFields.shopLocationUrl],
       shopLandmark: map[ModelShopFields.shopLandmark],
       shopAddress: map[ModelShopFields.shopAddress],
@@ -145,6 +150,7 @@ class ModelShop {
       if (shopPersonName != null)
         ModelShopFields.shopPersonName: shopPersonName,
       ModelShopFields.isActive: isActive,
+      ModelShopFields.retailerAppSaved: retailerAppSaved,
       if (shopLocationUrl != null)
         ModelShopFields.shopLocationUrl: shopLocationUrl,
       if (shopLandmark != null) ModelShopFields.shopLandmark: shopLandmark,
@@ -172,6 +178,7 @@ class ModelShop {
       'shopMobile2': shopMobile2,
       'shopPersonName': shopPersonName,
       'isActive': isActive,
+      'retailerAppSaved': retailerAppSaved,
       'shopLocationUrl': shopLocationUrl,
       'shopLandmark': shopLandmark,
       'shopAddress': shopAddress,
@@ -196,6 +203,7 @@ class ModelShop {
       shopMobile2: json['shopMobile2'] as String?,
       shopPersonName: json['shopPersonName'] as String?,
       isActive: json['isActive'] as bool? ?? true,
+      retailerAppSaved: json['retailerAppSaved'] as bool? ?? false,
       shopLocationUrl: json['shopLocationUrl'] as String?,
       shopLandmark: json['shopLandmark'] as String?,
       shopAddress: json['shopAddress'] as String?,

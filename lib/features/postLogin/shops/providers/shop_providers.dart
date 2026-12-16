@@ -64,6 +64,7 @@ class ShopFormState {
   final String? shopMobile2;
   final String? shopPersonName;
   final bool? isActive;
+  final bool retailerAppSaved;
   final String? shopLocationUrl;
   final String? shopLandmark;
   final String? shopAddress;
@@ -83,6 +84,7 @@ class ShopFormState {
     this.shopMobile2,
     this.shopPersonName,
     this.isActive = true,
+    this.retailerAppSaved = false,
     this.shopLocationUrl,
     this.shopLandmark,
     this.shopAddress,
@@ -103,6 +105,7 @@ class ShopFormState {
     String? shopMobile2,
     String? shopPersonName,
     bool? isActive,
+    bool? retailerAppSaved,
     String? shopLocationUrl,
     String? shopLandmark,
     String? shopAddress,
@@ -122,6 +125,7 @@ class ShopFormState {
       shopMobile2: shopMobile2 ?? this.shopMobile2,
       shopPersonName: shopPersonName ?? this.shopPersonName,
       isActive: isActive ?? this.isActive,
+      retailerAppSaved: retailerAppSaved ?? this.retailerAppSaved,
       shopLocationUrl: shopLocationUrl ?? this.shopLocationUrl,
       shopLandmark: shopLandmark ?? this.shopLandmark,
       shopAddress: shopAddress ?? this.shopAddress,
@@ -179,6 +183,12 @@ class ShopFormNotifier extends StateNotifier<ShopFormState> {
       case ModelShopFields.isActive:
         state = state.copyWith(isActive: value as bool?, error: null);
         break;
+      case ModelShopFields.retailerAppSaved:
+        state = state.copyWith(
+          retailerAppSaved: value as bool? ?? false,
+          error: null,
+        );
+        break;
       case ModelShopFields.shopLocationUrl:
         state = state.copyWith(shopLocationUrl: value as String?, error: null);
         break;
@@ -232,6 +242,7 @@ class ShopFormNotifier extends StateNotifier<ShopFormState> {
         shopMobile2: state.shopMobile2,
         shopPersonName: state.shopPersonName,
         isActive: state.isActive ?? true,
+        retailerAppSaved: state.retailerAppSaved,
         shopLocationUrl: state.shopLocationUrl,
         shopLandmark: state.shopLandmark,
         shopAddress: state.shopAddress,
@@ -293,6 +304,7 @@ class ShopFormNotifier extends StateNotifier<ShopFormState> {
       shopMobile2: entity.shopMobile2,
       shopPersonName: entity.shopPersonName,
       isActive: entity.isActive,
+      retailerAppSaved: entity.retailerAppSaved,
       shopLocationUrl: entity.shopLocationUrl,
       shopLandmark: entity.shopLandmark,
       shopAddress: entity.shopAddress,

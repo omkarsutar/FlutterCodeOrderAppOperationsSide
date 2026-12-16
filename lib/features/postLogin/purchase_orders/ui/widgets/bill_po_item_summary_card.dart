@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../../core/utils/snackbar_utils.dart';
 import '../../providers/purchase_order_bill_controller.dart';
 
 class BillPoItemSummaryCard extends ConsumerWidget {
@@ -44,12 +46,28 @@ class BillPoItemSummaryCard extends ConsumerWidget {
               ),
             ),
             child: ExpansionTile(
-              title: Text(
-                'Items Summary (Selected)',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.primary,
-                ),
+              title: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Items Summary (Selected)',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.copy_rounded,
+                      size: 20,
+                      color: theme.colorScheme.primary,
+                    ),
+                    tooltip: 'Copy items summary for WhatsApp',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _copySummaryToClipboard(groups),
+                  ),
+                ],
               ),
               subtitle: Text(
                 'Total types: ${groups.length}',
@@ -110,7 +128,7 @@ class BillPoItemSummaryCard extends ConsumerWidget {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
-                                  '${product.totalQty.toStringAsFixed(product.totalQty == product.totalQty.round() ? 0 : 1)} ${product.unit}',
+                                  '${_formatQty(product.totalQty)} ${product.unit}',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -138,5 +156,30 @@ class BillPoItemSummaryCard extends ConsumerWidget {
         );
       },
     );
+  }
+
+  String _formatQty(double qty) {
+    return qty.toStringAsFixed(qty == qty.round() ? 0 : 1);
+  }
+
+  Future<void> _copySummaryToClipboard(List<dynamic> groups) async {
+    final buffer = StringBuffer()
+      ..writeln('*Items Summary (Selected)*')
+      ..writeln('Total types: ${groups.length}');
+
+    for (final group in groups) {
+      buffer
+        ..writeln()
+        ..writeln('*${group.type.toString().toUpperCase()}*');
+      for (final product in group.products) {
+        final qtyText = _formatQty((product.totalQty as num).toDouble());
+        final unit = product.unit?.toString().trim() ?? '';
+        final qtyWithUnit = unit.isNotEmpty ? '$qtyText $unit' : qtyText;
+        buffer.writeln('• ${product.itemName} - $qtyWithUnit');
+      }
+    }
+
+    await Clipboard.setData(ClipboardData(text: buffer.toString().trimRight()));
+    SnackbarUtils.showSuccess('Items summary copied to clipboard');
   }
 }

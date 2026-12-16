@@ -408,6 +408,14 @@ class ShopServiceImpl extends ForeignKeyAwareService<ModelShop> {
   Future<void> updateEntity(String id, ModelShop entity) async =>
       await update(id, entity);
 
+  /// Updates whether the shop has saved/installed the retailer app.
+  Future<void> updateRetailerAppSaved(String shopId, bool isSaved) async {
+    await client
+        .from(tableName)
+        .update({ModelShopFields.retailerAppSaved: isSaved})
+        .eq(idColumn, shopId);
+  }
+
   @override
   Future<void> deleteEntityById(String id) async => await delete(id);
 }

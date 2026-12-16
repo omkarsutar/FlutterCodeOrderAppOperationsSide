@@ -115,6 +115,14 @@
             "visibleInForm": true
         },
         {
+            "name": "retailer_app_saved",
+            "label": "Retailer App Saved",
+            "type": "switchField",
+            "required": false,
+            "visibleInList": true,
+            "visibleInForm": true
+        },
+        {
             "name": "shop_landmark",
             "label": "Landmark",
             "type": "text",

@@ -37,6 +37,8 @@ class ShopListTile<T> extends ConsumerWidget {
     final theme = Theme.of(context);
     final rbacService = ref.watch(rbacServiceProvider);
     final canCopyLink = rbacService.canCreate(rbacModule);
+    final retailerAppSaved =
+        adapter.getFieldValue(entity, ModelShopFields.retailerAppSaved) == true;
     final shopName =
         adapter.getFieldValue(entity, ModelShopFields.shopName) ??
         'Unnamed Shop';
@@ -103,15 +105,33 @@ class ShopListTile<T> extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Shop Name
-                    Text(
-                      displayName,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    // Shop Name + WhatsApp-Business-style verified badge
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            displayName,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (retailerAppSaved) ...[
+                          const SizedBox(width: 6),
+                          const Tooltip(
+                            message: 'Retailer app saved',
+                            child: Icon(
+                              Icons.verified,
+                              size: 18,
+                              color: Color(0xFF25D366),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
 
                     const SizedBox(height: 4),
@@ -181,10 +201,14 @@ class ShopListTile<T> extends ConsumerWidget {
                       },
                     ),
 
-                    // Row 3: Actions
+                    // Row 3: App status pill + Actions
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
+                        _buildRetailerAppStatusBadge(
+                          theme: theme,
+                          isSaved: retailerAppSaved,
+                        ),
+                        const Spacer(),
                         if (canCopyLink &&
                             (_isValidMobile(
                                   adapter.getFieldValue(
@@ -247,6 +271,51 @@ class ShopListTile<T> extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildRetailerAppStatusBadge({
+    required ThemeData theme,
+    required bool isSaved,
+  }) {
+    const whatsappGreen = Color(0xFF25D366);
+    const whatsappDarkGreen = Color(0xFF075E54);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: isSaved
+            ? whatsappGreen.withValues(alpha: 0.14)
+            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isSaved
+              ? whatsappGreen.withValues(alpha: 0.6)
+              : theme.colorScheme.outline.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isSaved ? Icons.verified : Icons.install_mobile_outlined,
+            size: 14,
+            color: isSaved
+                ? whatsappDarkGreen
+                : theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            isSaved ? 'App Saved' : 'App Not Saved',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: isSaved
+                  ? whatsappDarkGreen
+                  : theme.colorScheme.onSurfaceVariant,
+              fontWeight: isSaved ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }
