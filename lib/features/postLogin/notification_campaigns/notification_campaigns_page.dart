@@ -103,7 +103,7 @@ class _NotificationCampaignsPageState extends State<NotificationCampaignsPage> {
           .from('view_route_shop_links')
           .select('shop_id, shop_id_label, visit_order')
           .eq('route_id', routeId)
-          .eq('retailer_app_saved', true)
+          .eq('has_fcm_token', true)
           .order('visit_order');
 
       if (!mounted || _selectedRouteId != routeId) return;
@@ -505,7 +505,7 @@ class _NotificationCampaignsPageState extends State<NotificationCampaignsPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Active shops with app on ${_routeName(_selectedRouteId)}',
+                        'Active shops with FCM token on ${_routeName(_selectedRouteId)}',
                         style: theme.textTheme.titleMedium,
                       ),
                     ),
@@ -537,7 +537,7 @@ class _NotificationCampaignsPageState extends State<NotificationCampaignsPage> {
                 ),
                 if (_shops.isEmpty)
                   const Text(
-                    'No active shops with the retailer app saved are linked to this route.',
+                    'No active shops with an active retailer FCM token are linked to this route.',
                   )
                 else
                   ..._shops.map((shop) {

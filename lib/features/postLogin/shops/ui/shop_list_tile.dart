@@ -39,6 +39,8 @@ class ShopListTile<T> extends ConsumerWidget {
     final canCopyLink = rbacService.canCreate(rbacModule);
     final retailerAppSaved =
         adapter.getFieldValue(entity, ModelShopFields.retailerAppSaved) == true;
+    final hasFcmToken =
+        adapter.getFieldValue(entity, ModelShopFields.hasFcmToken) == true;
     final shopName =
         adapter.getFieldValue(entity, ModelShopFields.shopName) ??
         'Unnamed Shop';
@@ -201,14 +203,37 @@ class ShopListTile<T> extends ConsumerWidget {
                       },
                     ),
 
-                    // Row 3: App status pill + Actions
+                    // Row 3: App & FCM status pills + Actions
                     Row(
                       children: [
-                        _buildRetailerAppStatusBadge(
-                          theme: theme,
-                          isSaved: retailerAppSaved,
+                        Expanded(
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              _buildStatusPill(
+                                theme: theme,
+                                isPositive: retailerAppSaved,
+                                positiveIcon: Icons.verified,
+                                negativeIcon: Icons.install_mobile_outlined,
+                                positiveLabel: 'App Saved',
+                                negativeLabel: 'App Not Saved',
+                                positiveColor: const Color(0xFF25D366),
+                                positiveTextColor: const Color(0xFF075E54),
+                              ),
+                              _buildStatusPill(
+                                theme: theme,
+                                isPositive: hasFcmToken,
+                                positiveIcon: Icons.notifications_active,
+                                negativeIcon: Icons.notifications_off_outlined,
+                                positiveLabel: 'FCM Active',
+                                negativeLabel: 'No FCM',
+                                positiveColor: theme.colorScheme.primary,
+                                positiveTextColor: theme.colorScheme.primary,
+                              ),
+                            ],
+                          ),
                         ),
-                        const Spacer(),
                         if (canCopyLink &&
                             (_isValidMobile(
                                   adapter.getFieldValue(
@@ -275,23 +300,26 @@ class ShopListTile<T> extends ConsumerWidget {
     );
   }
 
-  Widget _buildRetailerAppStatusBadge({
+  Widget _buildStatusPill({
     required ThemeData theme,
-    required bool isSaved,
+    required bool isPositive,
+    required IconData positiveIcon,
+    required IconData negativeIcon,
+    required String positiveLabel,
+    required String negativeLabel,
+    required Color positiveColor,
+    required Color positiveTextColor,
   }) {
-    const whatsappGreen = Color(0xFF25D366);
-    const whatsappDarkGreen = Color(0xFF075E54);
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: isSaved
-            ? whatsappGreen.withValues(alpha: 0.14)
+        color: isPositive
+            ? positiveColor.withValues(alpha: 0.14)
             : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isSaved
-              ? whatsappGreen.withValues(alpha: 0.6)
+          color: isPositive
+              ? positiveColor.withValues(alpha: 0.6)
               : theme.colorScheme.outline.withValues(alpha: 0.35),
         ),
       ),
@@ -299,20 +327,20 @@ class ShopListTile<T> extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isSaved ? Icons.verified : Icons.install_mobile_outlined,
+            isPositive ? positiveIcon : negativeIcon,
             size: 14,
-            color: isSaved
-                ? whatsappDarkGreen
+            color: isPositive
+                ? positiveTextColor
                 : theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: 4),
           Text(
-            isSaved ? 'App Saved' : 'App Not Saved',
+            isPositive ? positiveLabel : negativeLabel,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: isSaved
-                  ? whatsappDarkGreen
+              color: isPositive
+                  ? positiveTextColor
                   : theme.colorScheme.onSurfaceVariant,
-              fontWeight: isSaved ? FontWeight.w600 : FontWeight.w500,
+              fontWeight: isPositive ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
         ],

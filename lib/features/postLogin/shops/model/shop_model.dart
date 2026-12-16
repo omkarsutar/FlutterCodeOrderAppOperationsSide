@@ -14,6 +14,7 @@ class ModelShopFields {
   static const String shopPersonName = 'shop_person_name';
   static const String isActive = 'is_active';
   static const String retailerAppSaved = 'retailer_app_saved';
+  static const String hasFcmToken = 'has_fcm_token';
   static const String shopLocationUrl = 'shop_location_url';
   static const String shopLandmark = 'shop_landmark';
   static const String shopAddress = 'shop_address';
@@ -36,6 +37,7 @@ class ModelShopFields {
     shopPersonName: 'Contact Person',
     isActive: 'Is Active',
     retailerAppSaved: 'Retailer App Saved',
+    hasFcmToken: 'FCM Token Active',
     shopLocationUrl: 'Location URL',
     shopLandmark: 'Landmark',
     shopAddress: 'Address',
@@ -62,6 +64,7 @@ class ModelShop {
   final String? shopPersonName;
   final bool isActive; // default true
   final bool retailerAppSaved; // default false
+  final bool hasFcmToken; // computed by view_shops
   final String? shopLocationUrl;
   final String? shopLandmark;
   final String? shopAddress;
@@ -85,6 +88,7 @@ class ModelShop {
     this.shopPersonName,
     this.isActive = true,
     this.retailerAppSaved = false,
+    this.hasFcmToken = false,
     this.shopLocationUrl,
     this.shopLandmark,
     this.shopAddress,
@@ -119,6 +123,7 @@ class ModelShop {
       shopPersonName: map[ModelShopFields.shopPersonName],
       isActive: map[ModelShopFields.isActive] ?? true,
       retailerAppSaved: map[ModelShopFields.retailerAppSaved] as bool? ?? false,
+      hasFcmToken: map[ModelShopFields.hasFcmToken] as bool? ?? false,
       shopLocationUrl: map[ModelShopFields.shopLocationUrl],
       shopLandmark: map[ModelShopFields.shopLandmark],
       shopAddress: map[ModelShopFields.shopAddress],
@@ -179,6 +184,7 @@ class ModelShop {
       'shopPersonName': shopPersonName,
       'isActive': isActive,
       'retailerAppSaved': retailerAppSaved,
+      'hasFcmToken': hasFcmToken,
       'shopLocationUrl': shopLocationUrl,
       'shopLandmark': shopLandmark,
       'shopAddress': shopAddress,
@@ -204,6 +210,7 @@ class ModelShop {
       shopPersonName: json['shopPersonName'] as String?,
       isActive: json['isActive'] as bool? ?? true,
       retailerAppSaved: json['retailerAppSaved'] as bool? ?? false,
+      hasFcmToken: json['hasFcmToken'] as bool? ?? false,
       shopLocationUrl: json['shopLocationUrl'] as String?,
       shopLandmark: json['shopLandmark'] as String?,
       shopAddress: json['shopAddress'] as String?,

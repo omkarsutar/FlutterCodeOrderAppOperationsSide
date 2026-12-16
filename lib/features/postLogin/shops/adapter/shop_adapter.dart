@@ -25,6 +25,8 @@ class ShopAdapter implements EntityAdapter<ModelShop> {
         return entity.isActive;
       case ModelShopFields.retailerAppSaved:
         return entity.retailerAppSaved;
+      case ModelShopFields.hasFcmToken:
+        return entity.hasFcmToken;
       case ModelShopFields.shopLocationUrl:
         return entity.shopLocationUrl;
       case ModelShopFields.shopLandmark:
