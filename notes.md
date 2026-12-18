@@ -1,3 +1,7 @@
+Failed to run sql query: ERROR:  42P16: cannot change name of view column "shop_landmark" to "short_shop_location_url"
+HINT:  Use ALTER VIEW ... RENAME COLUMN ... to change name of view column instead.
+
+
 ALTER TABLE public.shops
 ADD COLUMN IF NOT EXISTS short_shop_location_url text;
 
