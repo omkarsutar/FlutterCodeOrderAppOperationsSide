@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/services/entity_service.dart';
+import '../../retailer_shop_links/model/retailer_shop_link_model.dart';
 import '../model/user_model.dart';
 
 class UserListTile extends StatelessWidget {
   final ModelUser entity;
   final EntityAdapter<ModelUser> adapter;
   final VoidCallback? onTap;
+  final List<ModelRetailerShopLink> linkedShops;
+  final bool isFocused;
 
   const UserListTile({
     super.key,
     required this.entity,
     required this.adapter,
     this.onTap,
+    this.linkedShops = const [],
+    this.isFocused = false,
   });
 
   @override
@@ -69,11 +75,19 @@ class UserListTile extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
-      elevation: 1,
+      elevation: isFocused ? 4 : 1,
+      color: isFocused
+          ? theme.colorScheme.primaryContainer.withValues(alpha: 0.25)
+          : null,
       shadowColor: Colors.black.withValues(alpha: 0.12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.35)),
+        side: BorderSide(
+          color: isFocused
+              ? theme.colorScheme.primary
+              : theme.dividerColor.withValues(alpha: 0.35),
+          width: isFocused ? 2 : 1,
+        ),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -223,6 +237,65 @@ class UserListTile extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (role.trim().toLowerCase() == 'retailer' &&
+                        linkedShops.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      for (final link in linkedShops)
+                        Container(
+                          margin: const EdgeInsets.only(top: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primaryContainer
+                                .withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: theme.colorScheme.primary.withValues(
+                                alpha: 0.25,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.storefront_outlined,
+                                size: 15,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  link.resolvedLabels['shop_id_label']
+                                          ?.toString() ??
+                                      link.shopId,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.store, size: 20),
+                                color: theme.colorScheme.primary,
+                                tooltip: 'View Shop',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                onPressed: () => context.pushNamed(
+                                  'viewShop',
+                                  pathParameters: {'id': link.shopId},
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ],
                 ),
               ),

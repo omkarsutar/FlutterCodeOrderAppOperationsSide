@@ -49,6 +49,7 @@ class UsersRoutesJson {
             state.uri.queryParameters['selection'] == 'true' ||
             state.uri.queryParameters['isSelectionMode'] == 'true';
         final filterRole = state.uri.queryParameters['filterRole'];
+        final focusUserId = state.uri.queryParameters['focusUserId'];
 
         return UserListPageRiverpod(
           entityMeta: _config.entityMeta,
@@ -60,13 +61,27 @@ class UsersRoutesJson {
           rbacModule: _config.moduleName,
           isSelectionMode: isSelectionMode,
           initialRoleFilter: filterRole,
+          focusUserId: focusUserId,
           streamProvider: usersStreamProvider,
           adapterProvider: entityAdapterProvider,
           serviceProvider: entityServiceProvider,
           searchFields: _config.listPage?.searchFields,
           initialSorting: _config.listPage?.sorting,
-          customItemBuilder: (context, entity, adapter, onTap) =>
-              UserListTile(entity: entity, adapter: adapter, onTap: onTap),
+          customItemBuilder:
+              (
+                context,
+                entity,
+                adapter,
+                onTap, {
+                linkedShops = const [],
+                isFocused = false,
+              }) => UserListTile(
+                entity: entity,
+                adapter: adapter,
+                onTap: onTap,
+                linkedShops: linkedShops,
+                isFocused: isFocused,
+              ),
         );
       },
       customItemBuilder: (context, entity, adapter, onTap) =>

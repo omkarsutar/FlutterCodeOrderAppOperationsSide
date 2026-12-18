@@ -9,6 +9,8 @@ import '../../../../core/services/entity_service.dart';
 import '../../../../shared/widgets/shared_widget_barrel.dart';
 import '../../entity_page/providers/generic_list_controller.dart';
 import '../../entity_page/providers/generic_list_logic.dart';
+import '../../retailer_shop_links/model/retailer_shop_link_model.dart';
+import '../../retailer_shop_links/providers/retailer_shop_link_providers.dart';
 import '../../roles/model/role_model.dart';
 import '../../roles/providers/role_providers.dart';
 import '../model/user_model.dart';
@@ -28,6 +30,7 @@ class UserListPageRiverpod extends ConsumerStatefulWidget {
   final String rbacModule;
   final bool isSelectionMode;
   final String? initialRoleFilter;
+  final String? focusUserId;
   final SortingConfig? initialSorting;
 
   // Riverpod providers
@@ -44,8 +47,10 @@ class UserListPageRiverpod extends ConsumerStatefulWidget {
     BuildContext context,
     ModelUser entity,
     EntityAdapter<ModelUser> adapter,
-    VoidCallback onTap,
-  )
+    VoidCallback onTap, {
+    List<ModelRetailerShopLink> linkedShops,
+    bool isFocused,
+  })
   customItemBuilder;
 
   const UserListPageRiverpod({
@@ -65,6 +70,7 @@ class UserListPageRiverpod extends ConsumerStatefulWidget {
     this.timestampField,
     this.isSelectionMode = false,
     this.initialRoleFilter,
+    this.focusUserId,
     this.initialSorting,
   });
 
@@ -75,10 +81,15 @@ class UserListPageRiverpod extends ConsumerStatefulWidget {
 
 class _UserListPageRiverpodState extends ConsumerState<UserListPageRiverpod> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _focusedTileKey = GlobalKey();
 
   /// Selected role ID; `null` means "All Roles" once initialized.
   String? _selectedRoleId;
   bool _hasInitializedRole = false;
+  bool _hasMatchedFocusRole = false;
+  bool _hasScrolledToFocus = false;
+  int _scrollAttempts = 0;
 
   String get _defaultRoleName =>
       (widget.initialRoleFilter != null &&
@@ -105,7 +116,56 @@ class _UserListPageRiverpodState extends ConsumerState<UserListPageRiverpod> {
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Ensures the role filter includes [widget.focusUserId] if provided.
+  void _ensureFocusUserRole(List<ModelUser> users) {
+    if (widget.focusUserId == null || _hasMatchedFocusRole) return;
+
+    final target = users
+        .where((u) => u.userId == widget.focusUserId)
+        .firstOrNull;
+    if (target == null) return;
+
+    _selectedRoleId = target.roleId;
+    _hasInitializedRole = true;
+    _hasMatchedFocusRole = true;
+  }
+
+  void _scrollToFocusedUser(int targetIndex, int totalCount) {
+    if (!mounted || _hasScrolledToFocus) return;
+
+    final targetContext = _focusedTileKey.currentContext;
+    if (targetContext != null) {
+      _hasScrolledToFocus = true;
+      Scrollable.ensureVisible(
+        targetContext,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeInOut,
+        alignment: 0.25,
+      );
+      return;
+    }
+
+    if (!_scrollController.hasClients || _scrollAttempts >= 6) {
+      _hasScrolledToFocus = true;
+      return;
+    }
+
+    _scrollAttempts++;
+    final maxExtent = _scrollController.position.maxScrollExtent;
+    final estimatedOffset = totalCount > 1
+        ? (targetIndex / (totalCount - 1)) * maxExtent
+        : 0.0;
+    _scrollController.jumpTo(estimatedOffset.clamp(0.0, maxExtent));
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_hasScrolledToFocus) {
+        _scrollToFocusedUser(targetIndex, totalCount);
+      }
+    });
   }
 
   /// Resolves default role ID ('retailer' or `initialRoleFilter`) once roles are loaded.
@@ -153,8 +213,17 @@ class _UserListPageRiverpodState extends ConsumerState<UserListPageRiverpod> {
     final entityAdapter = ref.watch(widget.adapterProvider);
     final entitiesAsync = ref.watch(widget.streamProvider);
     final rolesAsync = ref.watch(rolesStreamProvider);
+    final retailerShopLinksAsync = ref.watch(retailerShopLinksStreamProvider);
+
+    final Map<String, List<ModelRetailerShopLink>> linksByUserId = {};
+    retailerShopLinksAsync.whenData((links) {
+      for (final link in links) {
+        linksByUserId.putIfAbsent(link.userId, () => []).add(link);
+      }
+    });
 
     rolesAsync.whenData(_ensureDefaultRole);
+    entitiesAsync.whenData(_ensureFocusUserRole);
 
     final controllerKey = widget.entityMeta.entityName;
     final listState = ref.watch(genericListControllerProvider(controllerKey));
@@ -179,15 +248,20 @@ class _UserListPageRiverpodState extends ConsumerState<UserListPageRiverpod> {
       },
     );
 
+    final showBack =
+        widget.isSelectionMode ||
+        widget.focusUserId != null ||
+        context.canPop();
+
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: CustomAppBar(
         title: widget.isSelectionMode
             ? 'Select ${widget.entityMeta.entityNamePlural}'
             : widget.entityMeta.entityNamePlural,
-        showBack: widget.isSelectionMode,
+        showBack: showBack,
       ),
-      drawer: widget.isSelectionMode ? null : const CustomDrawer(),
+      drawer: showBack ? null : const CustomDrawer(),
       floatingActionButton: widget.isSelectionMode
           ? null
           : CreateEntityButton(
@@ -277,12 +351,27 @@ class _UserListPageRiverpodState extends ConsumerState<UserListPageRiverpod> {
                     );
                   }
 
+                  if (widget.focusUserId != null && !_hasScrolledToFocus) {
+                    final targetIndex = users.indexWhere(
+                      (u) => u.userId == widget.focusUserId,
+                    );
+                    if (targetIndex != -1) {
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => _scrollToFocusedUser(targetIndex, users.length),
+                      );
+                    }
+                  }
+
                   return ListView.builder(
+                    controller: _scrollController,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     itemCount: users.length,
                     itemBuilder: (context, index) {
                       final entity = users[index];
-                      return widget.customItemBuilder(
+                      final isFocused =
+                          widget.focusUserId != null &&
+                          entity.userId == widget.focusUserId;
+                      final tile = widget.customItemBuilder(
                         context,
                         entity,
                         entityAdapter,
@@ -296,7 +385,13 @@ class _UserListPageRiverpodState extends ConsumerState<UserListPageRiverpod> {
                                       .toString(),
                                 },
                               ),
+                        linkedShops: linksByUserId[entity.userId] ?? const [],
+                        isFocused: isFocused,
                       );
+                      if (isFocused) {
+                        return KeyedSubtree(key: _focusedTileKey, child: tile);
+                      }
+                      return tile;
                     },
                   );
                 },

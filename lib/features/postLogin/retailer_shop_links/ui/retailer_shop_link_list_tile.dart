@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/services/entity_service.dart';
 import '../model/retailer_shop_link_model.dart';
 
@@ -96,6 +97,21 @@ class RetailerShopLinkListTile extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    icon: const Icon(Icons.person, size: 20),
+                    color: theme.colorScheme.primary,
+                    tooltip: 'View User',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    onPressed: () => context.pushNamed(
+                      'users',
+                      queryParameters: {'focusUserId': entity.userId},
+                    ),
+                  ),
                 ],
               ),
 
@@ -129,6 +145,20 @@ class RetailerShopLinkListTile extends StatelessWidget {
                           ),
                         ],
                       ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.store, size: 20),
+                    color: theme.colorScheme.primary,
+                    tooltip: 'View Shop',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    onPressed: () => context.pushNamed(
+                      'viewShop',
+                      pathParameters: {'id': entity.shopId},
                     ),
                   ),
                 ],
