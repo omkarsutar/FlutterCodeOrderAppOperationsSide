@@ -16,7 +16,6 @@ SELECT s.shop_id,
    s.shop_person_name,
    s.is_active,
    s.shop_location_url,
-   s.short_shop_location_url,
    s.shop_landmark,
    s.shop_address,
    s.shop_photo_id,
@@ -28,7 +27,8 @@ SELECT s.shop_id,
    r.route_name AS shops_primary_route_label,
    l.visit_order,
    s.retailer_app_saved,
-   public.shop_has_retailer_fcm_token(s.shop_id) AS has_fcm_token
+   public.shop_has_retailer_fcm_token(s.shop_id) AS has_fcm_token,
+   s.short_shop_location_url
 FROM ((public.shops s
   LEFT JOIN public.routes r ON ((s.shops_primary_route = r.route_id)))
   LEFT JOIN public.route_shop_links l ON (((s.shop_id = l.shop_id) AND (s.shops_primary_route = l.route_id))))
