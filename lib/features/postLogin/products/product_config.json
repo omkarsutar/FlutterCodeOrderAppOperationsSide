@@ -67,6 +67,7 @@
             "label": "Product Name",
             "type": "text",
             "required": true,
+            "unique": true,
             "maxLength": 200,
             "visibleInList": true,
             "visibleInForm": true

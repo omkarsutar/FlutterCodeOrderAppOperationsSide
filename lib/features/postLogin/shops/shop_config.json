@@ -32,11 +32,44 @@
     },
     "fields": [
         {
+            "name": "shops_primary_route",
+            "label": "Primary Route",
+            "type": "dropdown",
+            "required": false,
+            "dropdownSource": {
+                "table": "routes",
+                "valueKey": "route_id",
+                "labelKey": "route_name"
+            },
+            "visibleInList": true,
+            "visibleInForm": true
+        },
+        {
             "name": "shop_name",
             "label": "Shop Name",
             "type": "text",
             "required": true,
+            "unique": true,
+            "uniqueScopeFields": [
+                "shops_primary_route"
+            ],
             "maxLength": 200,
+            "visibleInList": true,
+            "visibleInForm": true
+        },
+        {
+            "name": "is_active",
+            "label": "Active",
+            "type": "switchField",
+            "required": false,
+            "visibleInList": true,
+            "visibleInForm": true
+        },
+        {
+            "name": "retailer_app_saved",
+            "label": "Retailer App Saved",
+            "type": "switchField",
+            "required": false,
             "visibleInList": true,
             "visibleInForm": true
         },
@@ -49,16 +82,11 @@
             "visibleInForm": true
         },
         {
-            "name": "shops_primary_route",
-            "label": "Primary Route",
-            "type": "dropdown",
+            "name": "short_shop_location_url",
+            "label": "Short Location URL",
+            "type": "text",
             "required": false,
-            "dropdownSource": {
-                "table": "routes",
-                "valueKey": "route_id",
-                "labelKey": "route_name"
-            },
-            "visibleInList": true,
+            "visibleInList": false,
             "visibleInForm": true
         },
         {
@@ -104,22 +132,6 @@
             "required": false,
             "maxLength": 500,
             "visibleInList": false,
-            "visibleInForm": true
-        },
-        {
-            "name": "is_active",
-            "label": "Active",
-            "type": "switchField",
-            "required": false,
-            "visibleInList": true,
-            "visibleInForm": true
-        },
-        {
-            "name": "retailer_app_saved",
-            "label": "Retailer App Saved",
-            "type": "switchField",
-            "required": false,
-            "visibleInList": true,
             "visibleInForm": true
         },
         {

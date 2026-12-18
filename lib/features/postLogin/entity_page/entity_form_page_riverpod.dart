@@ -20,6 +20,8 @@ class EntityFormPageRiverpod<T> extends ConsumerStatefulWidget {
   final List<FieldConfig> fieldConfigs;
   final String listRouteName;
   final String rbacModule;
+  final String? tableName;
+  final String? idField;
 
   // Riverpod providers
   final AutoDisposeFutureProviderFamily<T?, String> entityByIdProvider;
@@ -42,6 +44,8 @@ class EntityFormPageRiverpod<T> extends ConsumerStatefulWidget {
     required this.fieldConfigs,
     required this.listRouteName,
     required this.rbacModule,
+    this.tableName,
+    this.idField,
     required this.entityByIdProvider,
     required this.adapterProvider,
     required this.onSave,
@@ -65,6 +69,8 @@ class _EntityFormPageRiverpodState<T>
 
   // Track if we have initialized form data from remote entity
   bool _isDataLoaded = false;
+  final Map<String, String?> _uniqueErrors = {};
+  bool _isCheckingUniqueness = false;
 
   FocusNode? _firstFocusNode;
 
@@ -172,6 +178,10 @@ class _EntityFormPageRiverpodState<T>
   }
 
   Future<void> _onSavePressed(GenericFormController controller) async {
+    if (_isCheckingUniqueness) return;
+    if (_uniqueErrors.isNotEmpty) {
+      setState(() => _uniqueErrors.clear());
+    }
     if (!_formKey.currentState!.validate()) return;
 
     // Collect field values
@@ -184,6 +194,66 @@ class _EntityFormPageRiverpodState<T>
         fieldValues[field.name] = _dropdownValues[field.name];
       } else {
         fieldValues[field.name] = _controllers[field.name]?.text;
+      }
+    }
+
+    // Validate uniqueness for fields marked unique: true
+    final uniqueFields = widget.fieldConfigs
+        .where((field) => field.unique)
+        .toList();
+    if (uniqueFields.isNotEmpty &&
+        widget.tableName != null &&
+        widget.idField != null) {
+      setState(() => _isCheckingUniqueness = true);
+      try {
+        final client = ref.read(supabaseClientProvider);
+        for (final field in uniqueFields) {
+          final rawValue = fieldValues[field.name]?.toString().trim() ?? '';
+          if (rawValue.isEmpty) continue;
+
+          final escaped = rawValue
+              .replaceAll(r'\', r'\\')
+              .replaceAll('%', r'\%')
+              .replaceAll('_', r'\_');
+          var query = client
+              .from(widget.tableName!)
+              .select(widget.idField!)
+              .ilike(field.name, escaped);
+          for (final scopeField in field.uniqueScopeFields ?? const <String>[]) {
+            final scopeValue = fieldValues[scopeField];
+            if (scopeValue == null || scopeValue.toString().trim().isEmpty) {
+              query = query.isFilter(scopeField, null);
+            } else {
+              query = query.eq(scopeField, scopeValue);
+            }
+          }
+          if (widget.entityId != null) {
+            query = query.neq(widget.idField!, widget.entityId!);
+          }
+          final duplicates = await query.limit(1);
+          if (duplicates.isNotEmpty) {
+            final errorMsg = (field.uniqueScopeFields?.isNotEmpty ?? false)
+                ? '${field.label} already exists for the selected route'
+                : '${field.label} already exists';
+            if (mounted) {
+              setState(() {
+                _uniqueErrors[field.name] = errorMsg;
+              });
+              _formKey.currentState!.validate();
+              SnackbarUtils.showError(errorMsg);
+            }
+            return;
+          }
+        }
+      } catch (e) {
+        if (mounted) {
+          SnackbarUtils.showError('Could not validate uniqueness: $e');
+        }
+        return;
+      } finally {
+        if (mounted) {
+          setState(() => _isCheckingUniqueness = false);
+        }
       }
     }
 
@@ -250,7 +320,14 @@ class _EntityFormPageRiverpodState<T>
         counterText: '',
         helperText: field.readOnly ? 'Read-only' : null,
       ),
-      validator: EntityFormLogic.buildValidator(field),
+      onChanged: field.unique && _uniqueErrors[field.name] != null
+          ? (_) => setState(() => _uniqueErrors[field.name] = null)
+          : null,
+      validator: (value) {
+        final baseError = EntityFormLogic.buildValidator(field)?.call(value);
+        if (baseError != null) return baseError;
+        return _uniqueErrors[field.name];
+      },
     );
   }
 

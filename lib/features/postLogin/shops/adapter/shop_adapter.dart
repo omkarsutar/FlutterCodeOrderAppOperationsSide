@@ -29,6 +29,8 @@ class ShopAdapter implements EntityAdapter<ModelShop> {
         return entity.hasFcmToken;
       case ModelShopFields.shopLocationUrl:
         return entity.shopLocationUrl;
+      case ModelShopFields.shortShopLocationUrl:
+        return entity.shortShopLocationUrl;
       case ModelShopFields.shopLandmark:
         return entity.shopLandmark;
       case ModelShopFields.shopAddress:

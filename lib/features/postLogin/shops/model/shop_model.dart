@@ -16,6 +16,7 @@ class ModelShopFields {
   static const String retailerAppSaved = 'retailer_app_saved';
   static const String hasFcmToken = 'has_fcm_token';
   static const String shopLocationUrl = 'shop_location_url';
+  static const String shortShopLocationUrl = 'short_shop_location_url';
   static const String shopLandmark = 'shop_landmark';
   static const String shopAddress = 'shop_address';
   static const String shopPhotoId = 'shop_photo_id';
@@ -39,6 +40,7 @@ class ModelShopFields {
     retailerAppSaved: 'Retailer App Saved',
     hasFcmToken: 'FCM Token Active',
     shopLocationUrl: 'Location URL',
+    shortShopLocationUrl: 'Short Location URL',
     shopLandmark: 'Landmark',
     shopAddress: 'Address',
     shopPhotoId: 'Photo ID',
@@ -66,6 +68,7 @@ class ModelShop {
   final bool retailerAppSaved; // default false
   final bool hasFcmToken; // computed by view_shops
   final String? shopLocationUrl;
+  final String? shortShopLocationUrl;
   final String? shopLandmark;
   final String? shopAddress;
   final String? shopPhotoId;
@@ -90,6 +93,7 @@ class ModelShop {
     this.retailerAppSaved = false,
     this.hasFcmToken = false,
     this.shopLocationUrl,
+    this.shortShopLocationUrl,
     this.shopLandmark,
     this.shopAddress,
     this.shopPhotoId,
@@ -125,6 +129,7 @@ class ModelShop {
       retailerAppSaved: map[ModelShopFields.retailerAppSaved] as bool? ?? false,
       hasFcmToken: map[ModelShopFields.hasFcmToken] as bool? ?? false,
       shopLocationUrl: map[ModelShopFields.shopLocationUrl],
+      shortShopLocationUrl: map[ModelShopFields.shortShopLocationUrl],
       shopLandmark: map[ModelShopFields.shopLandmark],
       shopAddress: map[ModelShopFields.shopAddress],
       shopPhotoId: map[ModelShopFields.shopPhotoId],
@@ -158,6 +163,8 @@ class ModelShop {
       ModelShopFields.retailerAppSaved: retailerAppSaved,
       if (shopLocationUrl != null)
         ModelShopFields.shopLocationUrl: shopLocationUrl,
+      if (shortShopLocationUrl != null)
+        ModelShopFields.shortShopLocationUrl: shortShopLocationUrl,
       if (shopLandmark != null) ModelShopFields.shopLandmark: shopLandmark,
       if (shopAddress != null) ModelShopFields.shopAddress: shopAddress,
       if (shopPhotoId != null) ModelShopFields.shopPhotoId: shopPhotoId,
@@ -186,6 +193,7 @@ class ModelShop {
       'retailerAppSaved': retailerAppSaved,
       'hasFcmToken': hasFcmToken,
       'shopLocationUrl': shopLocationUrl,
+      'shortShopLocationUrl': shortShopLocationUrl,
       'shopLandmark': shopLandmark,
       'shopAddress': shopAddress,
       'shopPhotoId': shopPhotoId,
@@ -212,6 +220,7 @@ class ModelShop {
       retailerAppSaved: json['retailerAppSaved'] as bool? ?? false,
       hasFcmToken: json['hasFcmToken'] as bool? ?? false,
       shopLocationUrl: json['shopLocationUrl'] as String?,
+      shortShopLocationUrl: json['shortShopLocationUrl'] as String?,
       shopLandmark: json['shopLandmark'] as String?,
       shopAddress: json['shopAddress'] as String?,
       shopPhotoId: json['shopPhotoId'] as String?,

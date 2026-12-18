@@ -42,6 +42,8 @@ class FieldConfig {
   final String? prefix; // e.g. '₹ ' for currency fields
   final String? suffix; // e.g. ' kg' for weight fields
   final Object? defaultValue;
+  final bool unique;
+  final List<String>? uniqueScopeFields;
 
   FieldConfig({
     required this.name,
@@ -57,6 +59,8 @@ class FieldConfig {
     this.prefix,
     this.suffix,
     this.defaultValue,
+    this.unique = false,
+    this.uniqueScopeFields,
   });
 
   factory FieldConfig.fromJson(Map<String, dynamic> json) {
@@ -81,6 +85,10 @@ class FieldConfig {
       prefix: json['prefix'] as String?,
       suffix: json['suffix'] as String?,
       defaultValue: json['defaultValue'],
+      unique: json['unique'] as bool? ?? false,
+      uniqueScopeFields: (json['uniqueScopeFields'] as List?)
+          ?.map((e) => e as String)
+          .toList(),
     );
   }
 

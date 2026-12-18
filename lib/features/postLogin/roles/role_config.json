@@ -34,6 +34,7 @@
             "label": "Role Name",
             "type": "text",
             "required": true,
+            "unique": true,
             "maxLength": 100,
             "visibleInList": true,
             "visibleInForm": true

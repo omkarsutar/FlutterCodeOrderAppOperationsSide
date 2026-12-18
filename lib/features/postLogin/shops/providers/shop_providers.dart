@@ -66,6 +66,7 @@ class ShopFormState {
   final bool? isActive;
   final bool retailerAppSaved;
   final String? shopLocationUrl;
+  final String? shortShopLocationUrl;
   final String? shopLandmark;
   final String? shopAddress;
   final String? shopPhotoId;
@@ -86,6 +87,7 @@ class ShopFormState {
     this.isActive = true,
     this.retailerAppSaved = false,
     this.shopLocationUrl,
+    this.shortShopLocationUrl,
     this.shopLandmark,
     this.shopAddress,
     this.shopPhotoId,
@@ -107,6 +109,7 @@ class ShopFormState {
     bool? isActive,
     bool? retailerAppSaved,
     String? shopLocationUrl,
+    String? shortShopLocationUrl,
     String? shopLandmark,
     String? shopAddress,
     String? shopPhotoId,
@@ -127,6 +130,7 @@ class ShopFormState {
       isActive: isActive ?? this.isActive,
       retailerAppSaved: retailerAppSaved ?? this.retailerAppSaved,
       shopLocationUrl: shopLocationUrl ?? this.shopLocationUrl,
+      shortShopLocationUrl: shortShopLocationUrl ?? this.shortShopLocationUrl,
       shopLandmark: shopLandmark ?? this.shopLandmark,
       shopAddress: shopAddress ?? this.shopAddress,
       shopPhotoId: shopPhotoId ?? this.shopPhotoId,
@@ -192,6 +196,12 @@ class ShopFormNotifier extends StateNotifier<ShopFormState> {
       case ModelShopFields.shopLocationUrl:
         state = state.copyWith(shopLocationUrl: value as String?, error: null);
         break;
+      case ModelShopFields.shortShopLocationUrl:
+        state = state.copyWith(
+          shortShopLocationUrl: value as String?,
+          error: null,
+        );
+        break;
       case ModelShopFields.shopLandmark:
         state = state.copyWith(shopLandmark: value as String?, error: null);
         break;
@@ -244,6 +254,7 @@ class ShopFormNotifier extends StateNotifier<ShopFormState> {
         isActive: state.isActive ?? true,
         retailerAppSaved: state.retailerAppSaved,
         shopLocationUrl: state.shopLocationUrl,
+        shortShopLocationUrl: state.shortShopLocationUrl,
         shopLandmark: state.shopLandmark,
         shopAddress: state.shopAddress,
         shopPhotoId: state.shopPhotoId,

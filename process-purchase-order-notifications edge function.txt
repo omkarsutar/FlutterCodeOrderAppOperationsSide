@@ -11,6 +11,7 @@ type PurchaseOrderDetails = {
   po_id: string;
   po_shop_id_label: string | null;
   po_route_id_label: string | null;
+  created_by: string | null;
 };
 
 type ServiceAccount = {
@@ -52,7 +53,7 @@ async function loadPurchaseOrderDetails(
   const poIds = [...new Set(events.map((event) => event.po_id))];
   const { data, error } = await client
     .from("view_purchase_orders")
-    .select("po_id, po_shop_id_label, po_route_id_label")
+    .select("po_id, po_shop_id_label, po_route_id_label, created_by")
     .in("po_id", poIds);
 
   if (error) {
@@ -307,6 +308,15 @@ Deno.serve(async (request) => {
     }
 
     const userIds = [...new Set((users ?? []).map((user) => user.user_id))];
+    const recipientIdsByEventId = new Map<string, string[]>();
+    for (const event of claimedEvents) {
+      const creatorUserId = purchaseOrdersById.get(event.po_id)?.created_by ?? null;
+      const recipientIds = creatorUserId
+        ? userIds.filter((id) => id !== creatorUserId)
+        : userIds;
+      recipientIdsByEventId.set(event.event_id, recipientIds);
+    }
+
     if (userIds.length > 0) {
       const notificationRows = claimedEvents.flatMap((event) => {
         const order = purchaseOrdersById.get(event.po_id);
@@ -315,7 +325,8 @@ Deno.serve(async (request) => {
           order?.po_shop_id_label ?? null,
           order?.po_route_id_label ?? null,
         );
-        return userIds.map((userId) => ({
+        const recipientIds = recipientIdsByEventId.get(event.event_id) ?? [];
+        return recipientIds.map((userId) => ({
           user_id: userId,
           event_id: event.event_id,
           po_id: event.po_id,
@@ -324,33 +335,58 @@ Deno.serve(async (request) => {
           body: content.body,
         }));
       });
-      const { error: notificationsError } = await client
-        .from("user_notifications")
-        .upsert(notificationRows, {
-          onConflict: "user_id,event_id",
-          ignoreDuplicates: true,
-        });
-      if (notificationsError) {
-        throw new Error(
-          `Could not save in-app notifications: ${notificationsError.message}`,
-        );
+      if (notificationRows.length > 0) {
+        const { error: notificationsError } = await client
+          .from("user_notifications")
+          .upsert(notificationRows, {
+            onConflict: "user_id,event_id",
+            ignoreDuplicates: true,
+          });
+        if (notificationsError) {
+          throw new Error(
+            `Could not save in-app notifications: ${notificationsError.message}`,
+          );
+        }
       }
     }
 
-    let tokens: string[] = [];
+    const tokensByUserId = new Map<string, string[]>();
     if (userIds.length > 0) {
       const { data: devices, error: devicesError } = await client
         .from("user_device_tokens")
-        .select("fcm_token")
+        .select("user_id, fcm_token")
         .in("user_id", userIds);
       if (devicesError) {
         throw new Error(`Could not load device tokens: ${devicesError.message}`);
       }
-      tokens = (devices ?? []).map((device) => device.fcm_token as string);
+      for (const device of devices ?? []) {
+        const uid = device.user_id as string;
+        const token = device.fcm_token as string;
+        const existing = tokensByUserId.get(uid) ?? [];
+        existing.push(token);
+        tokensByUserId.set(uid, existing);
+      }
     }
 
-    if (tokens.length === 0) {
-      for (const event of claimedEvents) {
+    let accessToken: string | null = null;
+    let sent = 0;
+    let retried = 0;
+    let failed = 0;
+
+    for (const event of claimedEvents) {
+      const recipientIds = recipientIdsByEventId.get(event.event_id) ?? [];
+      if (recipientIds.length === 0) {
+        await updateEvent(client, event, []);
+        sent += 1;
+        continue;
+      }
+
+      const eventTokens = [
+        ...new Set(
+          recipientIds.flatMap((uid) => tokensByUserId.get(uid) ?? []),
+        ),
+      ];
+      if (eventTokens.length === 0) {
         const { error } = await client
           .from("purchase_order_notification_outbox")
           .update({
@@ -367,31 +403,20 @@ Deno.serve(async (request) => {
             `Could not release notification event ${event.event_id}: ${error.message}`,
           );
         }
+        retried += 1;
+        continue;
       }
 
-      return jsonResponse(200, {
-        claimed: claimedEvents.length,
-        sent: 0,
-        retried: claimedEvents.length,
-        failed: 0,
-      });
-    }
-
-    const accessToken = await getFcmAccessToken(serviceAccount);
-    let sent = 0;
-    let retried = 0;
-    let failed = 0;
-
-    for (const event of claimedEvents) {
+      accessToken ??= await getFcmAccessToken(serviceAccount);
       const eventErrors: string[] = [];
-      for (let offset = 0; offset < tokens.length; offset += 50) {
-        const batch = tokens.slice(offset, offset + 50);
+      for (let offset = 0; offset < eventTokens.length; offset += 50) {
+        const batch = eventTokens.slice(offset, offset + 50);
         const results = await Promise.all(
           batch.map(async (token) => ({
             token,
             result: await sendFcmMessage(
               serviceAccount.project_id,
-              accessToken,
+              accessToken!,
               token,
               event.po_id,
               purchaseOrdersById.get(event.po_id)?.po_shop_id_label ?? null,
