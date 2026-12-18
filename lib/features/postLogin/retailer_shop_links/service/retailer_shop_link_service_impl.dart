@@ -15,7 +15,9 @@ class RetailerShopLinkServiceImpl
     this._mapper,
     SupabaseClient client,
     LoggerService logger,
-  ) : super(client, logger);
+  ) : super(client, logger) {
+    setSortingConfig(ModelRetailerShopLinkFields.createdAt, false);
+  }
 
   @override
   EntityMapper<ModelRetailerShopLink> get mapper => _mapper;

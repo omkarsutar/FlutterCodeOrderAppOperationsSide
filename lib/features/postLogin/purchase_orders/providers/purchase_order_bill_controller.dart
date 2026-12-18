@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 import '../../../../core/utils/file_save_helper.dart';
 import '../../po_items/providers/po_item_providers.dart';
@@ -174,7 +175,11 @@ class PurchaseOrderBillController
     String fileName,
   ) async {
     try {
-      await Printing.layoutPdf(onLayout: (format) => pdfBytes, name: fileName);
+      await Printing.layoutPdf(
+        onLayout: (format) => pdfBytes,
+        name: fileName,
+        format: PdfPageFormat.a4.landscape,
+      );
     } catch (e) {
       if (e.toString().contains('MissingPluginException')) {
         await UniversalFileSaver.saveAndDownloadFile(

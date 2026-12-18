@@ -22,7 +22,7 @@
     "listPage": {
         "sorting": {
             "field": "created_at",
-            "sortAscending": true
+            "sortAscending": false
         },
         "searchFields": [
             "full_name"

@@ -72,226 +72,233 @@ class ShopListTile<T> extends ConsumerWidget {
         onTap: onTap ?? () => onTap,
         child: Padding(
           padding: const EdgeInsets.all(8.0),
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Left Side: Image
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  width: 80,
-                  height: 80,
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  child: photoUrl != null
-                      ? Image.network(
-                          photoUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Icon(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Left Side: Image
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      width: 80,
+                      height: 80,
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      child: photoUrl != null
+                          ? Image.network(
+                              photoUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Icon(
+                                  Icons.store,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  size: 40,
+                                );
+                              },
+                            )
+                          : Icon(
                               Icons.store,
                               color: theme.colorScheme.onSurfaceVariant,
                               size: 40,
-                            );
-                          },
-                        )
-                      : Icon(
-                          Icons.store,
-                          color: theme.colorScheme.onSurfaceVariant,
-                          size: 40,
-                        ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              // Right Side: Details
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Shop Name + WhatsApp-Business-style verified badge
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                            ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // Right Side: Details
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            displayName,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
+                        // Shop Name + WhatsApp-Business-style verified badge
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                displayName,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (retailerAppSaved) ...[
+                              const SizedBox(width: 6),
+                              const Tooltip(
+                                message: 'Retailer app saved',
+                                child: Icon(
+                                  Icons.verified,
+                                  size: 18,
+                                  color: Color(0xFF25D366),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+
+                        const SizedBox(height: 4),
+
+                        // Shop Note under name
+                        if (shopNote.isNotEmpty)
+                          Text(
+                            shopNote,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        if (retailerAppSaved) ...[
-                          const SizedBox(width: 6),
-                          const Tooltip(
-                            message: 'Retailer app saved',
-                            child: Icon(
-                              Icons.verified,
-                              size: 18,
-                              color: Color(0xFF25D366),
+
+                        const SizedBox(height: 4),
+
+                        // Hidden Note under shop note
+                        if (hiddenNote.isNotEmpty)
+                          Text(
+                            hiddenNote,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontStyle: FontStyle.italic,
                             ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ],
+
+                        const SizedBox(height: 4),
+
+                        // Mobiles + Person name
+                        Builder(
+                          builder: (_) {
+                            final mobile1 = adapter.getFieldValue(
+                              entity,
+                              ModelShopFields.shopMobile1,
+                            );
+                            final mobile2 = adapter.getFieldValue(
+                              entity,
+                              ModelShopFields.shopMobile2,
+                            );
+                            final personName = adapter.getFieldValue(
+                              entity,
+                              ModelShopFields.shopPersonName,
+                            );
+
+                            final contactLine = [
+                              if (mobile1 != null &&
+                                  mobile1.toString().isNotEmpty)
+                                mobile1.toString(),
+                              if (mobile2 != null &&
+                                  mobile2.toString().isNotEmpty)
+                                mobile2.toString(),
+                            ].join(", ");
+
+                            final displayLine =
+                                personName != null &&
+                                    personName.toString().isNotEmpty
+                                ? "$contactLine (${personName.toString()})"
+                                : contactLine;
+
+                            return Text(
+                              displayLine,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            );
+                          },
+                        ),
                       ],
                     ),
-
-                    const SizedBox(height: 4),
-
-                    // Shop Note under name
-                    if (shopNote.isNotEmpty)
-                      Text(
-                        shopNote,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // Full-width bottom row: App & FCM status pills + Actions
+              Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        _buildStatusPill(
+                          theme: theme,
+                          isPositive: retailerAppSaved,
+                          positiveIcon: Icons.verified,
+                          negativeIcon: Icons.install_mobile_outlined,
+                          positiveLabel: 'App Saved',
+                          negativeLabel: 'App Not Saved',
+                          positiveColor: const Color(0xFF25D366),
+                          positiveTextColor: const Color(0xFF075E54),
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-
-                    const SizedBox(height: 4),
-
-                    // Hidden Note under shop note
-                    if (hiddenNote.isNotEmpty)
-                      Text(
-                        hiddenNote,
-                        style: theme.textTheme.bodySmall?.copyWith(
+                        _buildStatusPill(
+                          theme: theme,
+                          isPositive: hasFcmToken,
+                          positiveIcon: Icons.notifications_active,
+                          negativeIcon: Icons.notifications_off_outlined,
+                          positiveLabel: 'FCM Active',
+                          negativeLabel: 'No FCM',
+                          positiveColor: theme.colorScheme.primary,
+                          positiveTextColor: theme.colorScheme.primary,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (canCopyLink &&
+                      (_isValidMobile(
+                            adapter.getFieldValue(
+                              entity,
+                              ModelShopFields.shopMobile1,
+                            ),
+                          ) ||
+                          _isValidMobile(
+                            adapter.getFieldValue(
+                              entity,
+                              ModelShopFields.shopMobile2,
+                            ),
+                          )))
+                    InkWell(
+                      onTap: () => _copyUtmLink(context),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: Icon(
+                          Icons.link,
+                          size: 20,
                           color: theme.colorScheme.primary,
-                          fontStyle: FontStyle.italic,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
-
-                    const SizedBox(height: 4),
-
-                    // Mobiles + Person name
-                    Builder(
-                      builder: (_) {
-                        final mobile1 = adapter.getFieldValue(
-                          entity,
-                          ModelShopFields.shopMobile1,
-                        );
-                        final mobile2 = adapter.getFieldValue(
-                          entity,
-                          ModelShopFields.shopMobile2,
-                        );
-                        final personName = adapter.getFieldValue(
-                          entity,
-                          ModelShopFields.shopPersonName,
-                        );
-
-                        final contactLine = [
-                          if (mobile1 != null && mobile1.toString().isNotEmpty)
-                            mobile1.toString(),
-                          if (mobile2 != null && mobile2.toString().isNotEmpty)
-                            mobile2.toString(),
-                        ].join(", ");
-
-                        final displayLine =
-                            personName != null &&
-                                personName.toString().isNotEmpty
-                            ? "$contactLine (${personName.toString()})"
-                            : contactLine;
-
-                        return Text(
-                          displayLine,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        );
+                    ),
+                  InkWell(
+                    onTap: () => _openMap(context),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Icon(
+                        Icons.location_on,
+                        size: 20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () => context.pushNamed(
+                      viewRouteName,
+                      pathParameters: {
+                        'id': adapter.getId(entity, idField).toString(),
                       },
                     ),
-
-                    // Row 3: App & FCM status pills + Actions
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: [
-                              _buildStatusPill(
-                                theme: theme,
-                                isPositive: retailerAppSaved,
-                                positiveIcon: Icons.verified,
-                                negativeIcon: Icons.install_mobile_outlined,
-                                positiveLabel: 'App Saved',
-                                negativeLabel: 'App Not Saved',
-                                positiveColor: const Color(0xFF25D366),
-                                positiveTextColor: const Color(0xFF075E54),
-                              ),
-                              _buildStatusPill(
-                                theme: theme,
-                                isPositive: hasFcmToken,
-                                positiveIcon: Icons.notifications_active,
-                                negativeIcon: Icons.notifications_off_outlined,
-                                positiveLabel: 'FCM Active',
-                                negativeLabel: 'No FCM',
-                                positiveColor: theme.colorScheme.primary,
-                                positiveTextColor: theme.colorScheme.primary,
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (canCopyLink &&
-                            (_isValidMobile(
-                                  adapter.getFieldValue(
-                                    entity,
-                                    ModelShopFields.shopMobile1,
-                                  ),
-                                ) ||
-                                _isValidMobile(
-                                  adapter.getFieldValue(
-                                    entity,
-                                    ModelShopFields.shopMobile2,
-                                  ),
-                                )))
-                          InkWell(
-                            onTap: () => _copyUtmLink(context),
-                            borderRadius: BorderRadius.circular(20),
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Icon(
-                                Icons.link,
-                                size: 20,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ),
-                        InkWell(
-                          onTap: () => _openMap(context),
-                          borderRadius: BorderRadius.circular(20),
-                          child: Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: Icon(
-                              Icons.location_on,
-                              size: 20,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () => context.pushNamed(
-                            viewRouteName,
-                            pathParameters: {
-                              'id': adapter.getId(entity, idField).toString(),
-                            },
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          child: Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: Icon(
-                              Icons.visibility,
-                              size: 20,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
+                    borderRadius: BorderRadius.circular(20),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Icon(
+                        Icons.visibility,
+                        size: 20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),

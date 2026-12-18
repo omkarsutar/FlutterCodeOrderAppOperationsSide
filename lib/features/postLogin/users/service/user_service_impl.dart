@@ -11,7 +11,9 @@ class UserServiceImpl extends ForeignKeyAwareService<ModelUser> {
   final EntityMapper<ModelUser> _mapper;
 
   UserServiceImpl(this._mapper, SupabaseClient client, LoggerService logger)
-    : super(client, logger);
+    : super(client, logger) {
+    setSortingConfig(ModelUserFields.createdAt, false);
+  }
 
   @override
   EntityMapper<ModelUser> get mapper => _mapper;
