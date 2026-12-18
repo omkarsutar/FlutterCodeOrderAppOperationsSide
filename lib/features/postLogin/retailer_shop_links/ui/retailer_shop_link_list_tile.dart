@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/services/entity_service.dart';
 import '../model/retailer_shop_link_model.dart';
 
@@ -28,7 +29,9 @@ class RetailerShopLinkListTile extends StatelessWidget {
         entity.resolvedLabels['shop_id_label']?.toString() ?? entity.shopId;
     final shopRoute = entity.resolvedLabels['shop_route_label']?.toString();
 
-    final createdAt = entity.createdAt?.toString().split(' ')[0] ?? 'N/A';
+    final createdAt = entity.createdAt != null
+        ? DateFormat('d MMM yyyy').format(entity.createdAt!.toLocal())
+        : 'N/A';
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
@@ -45,39 +48,48 @@ class RetailerShopLinkListTile extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.person,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  // User Info
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          userName,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                        if (userRole != null) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            userRole,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.secondary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ],
+                    child: Text(
+                      userName,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                   ),
-
-                  // Date Badge
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(Icons.person, size: 20),
+                    color: theme.colorScheme.primary,
+                    tooltip: 'View User',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    onPressed: () => context.pushNamed(
+                      'users',
+                      queryParameters: {'focusUserId': entity.userId},
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (userRole != null)
+                    Expanded(
+                      child: Text(
+                        userRole,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.secondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    )
+                  else
+                    const Spacer(),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -97,21 +109,6 @@ class RetailerShopLinkListTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  IconButton(
-                    icon: const Icon(Icons.person, size: 20),
-                    color: theme.colorScheme.primary,
-                    tooltip: 'View User',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    onPressed: () => context.pushNamed(
-                      'users',
-                      queryParameters: {'focusUserId': entity.userId},
-                    ),
-                  ),
                 ],
               ),
 
@@ -123,8 +120,6 @@ class RetailerShopLinkListTile extends StatelessWidget {
               // Shop Info
               Row(
                 children: [
-                  Icon(Icons.store, size: 16, color: theme.colorScheme.primary),
-                  const SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
