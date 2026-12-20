@@ -598,76 +598,61 @@ class _RouteShopLinkFormPageRiverpodState<T>
                 Form(
                   key: _formKey,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.only(bottom: 24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Route Shop Links specific header
-                          if (widget.entityMeta.entityName.contains(
-                            'Route Shop Link',
-                          ))
-                            Container(
-                              margin: const EdgeInsets.only(bottom: 16),
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.blue.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: Colors.blue.withValues(alpha: 0.3),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.link,
-                                    color: Colors.blue,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Route Shop Link Configuration',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                          color: Colors.blue,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                          // Generate fields dynamically
-                          ..._buildFormFields(formState.dropdownOptions),
-
-                          const SizedBox(height: 8),
-                          // Action Buttons
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              OutlinedButton.icon(
-                                onPressed: () => context.pop(),
-                                icon: const Icon(Icons.cancel_outlined),
-                                label: const Text('Cancel'),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFFE53935),
+                              // Route Shop Links specific header
+                              if (widget.entityMeta.entityName.contains(
+                                'Route Shop Link',
+                              ))
+                                Container(
+                                  margin: const EdgeInsets.only(bottom: 16),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: Colors.blue.withValues(alpha: 0.3),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.link,
+                                        color: Colors.blue,
+                                        size: 20,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Route Shop Link Configuration',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium
+                                            ?.copyWith(
+                                              color: Colors.blue,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              ElevatedButton.icon(
-                                onPressed: () => _onSavePressed(controller),
-                                icon: const Icon(Icons.save),
-                                label: const Text('Save'),
-                              ),
+
+                              // Generate fields dynamically
+                              ..._buildFormFields(formState.dropdownOptions),
                             ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                      FormActionBar(
+                        onCancel: () => context.pop(),
+                        onSave: () => _onSavePressed(controller),
+                      ),
+                    ],
                   ),
                 ),
                 if (formState.isLoading && _isDataLoaded)

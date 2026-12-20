@@ -655,40 +655,25 @@ class _RetailerShopLinkFormPageState<T>
                 Form(
                   key: _formKey,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.only(bottom: 24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Generate fields dynamically
-                          ..._buildFormFields(formState.dropdownOptions),
-
-                          const SizedBox(height: 8),
-                          // Action Buttons
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              OutlinedButton.icon(
-                                onPressed: () => context.pop(),
-                                icon: const Icon(Icons.cancel_outlined),
-                                label: const Text('Cancel'),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFFE53935),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              ElevatedButton.icon(
-                                onPressed: () => _onSavePressed(controller),
-                                icon: const Icon(Icons.save),
-                                label: const Text('Save'),
-                              ),
+                              // Generate fields dynamically
+                              ..._buildFormFields(formState.dropdownOptions),
                             ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                      FormActionBar(
+                        onCancel: () => context.pop(),
+                        onSave: () => _onSavePressed(controller),
+                      ),
+                    ],
                   ),
                 ),
                 if (formState.isLoading && _isDataLoaded)

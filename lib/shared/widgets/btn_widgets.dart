@@ -153,3 +153,66 @@ class EditEntityButton<T> extends ConsumerWidget {
     );
   }
 }
+
+/// Sticky bottom action bar with Cancel and Save buttons for CRUD forms.
+class FormActionBar extends StatelessWidget {
+  final VoidCallback onCancel;
+  final VoidCallback onSave;
+  final String cancelLabel;
+  final String saveLabel;
+
+  const FormActionBar({
+    super.key,
+    required this.onCancel,
+    required this.onSave,
+    this.cancelLabel = 'Cancel',
+    this.saveLabel = 'Save',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 6,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              OutlinedButton.icon(
+                onPressed: onCancel,
+                icon: const Icon(Icons.cancel_outlined),
+                label: Text(cancelLabel),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFE53935),
+                ),
+              ),
+              const SizedBox(width: 12),
+              ElevatedButton.icon(
+                onPressed: onSave,
+                icon: const Icon(Icons.save),
+                label: Text(saveLabel),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
