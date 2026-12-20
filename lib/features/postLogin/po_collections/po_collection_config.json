@@ -27,6 +27,8 @@
         "searchFields": [
             "shop_id_label",
             "route_id_label",
+            "collected_amount",
+            "sign_amount",
             "cheque_no",
             "comments"
         ]

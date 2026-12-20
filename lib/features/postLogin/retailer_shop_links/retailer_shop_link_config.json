@@ -25,8 +25,10 @@
             "sortAscending": false
         },
         "searchFields": [
-            "user_id",
-            "shop_id"
+            "user_id_label",
+            "shop_id_label",
+            "user_role_label",
+            "shop_route_label"
         ]
     },
     "fields": [

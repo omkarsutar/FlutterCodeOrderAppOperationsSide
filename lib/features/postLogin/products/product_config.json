@@ -29,7 +29,11 @@
             "product_name_hindi",
             "sku",
             "product_type",
-            "packaging_type"
+            "packaging_type",
+            "product_weight_value",
+            "product_weight_unit",
+            "mrp",
+            "pieces_per_outer"
         ]
     },
     "fields": [

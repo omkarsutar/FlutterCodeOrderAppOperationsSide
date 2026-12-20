@@ -27,6 +27,11 @@
         "searchFields": [
             "shop_name",
             "shop_person_name",
+            "shop_mobile_1",
+            "shop_mobile_2",
+            "shop_note",
+            "hidden_note",
+            "visit_order",
             "shops_primary_route_label"
         ]
     },

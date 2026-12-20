@@ -28,6 +28,11 @@
             "po_route_id_label",
             "po_shop_id_label",
             "status",
+            "po_total_amount",
+            "po_line_item_count",
+            "profit_to_shop",
+            "user_comment",
+            "admin_comment",
             "created_by_label",
             "updated_by_label"
         ]

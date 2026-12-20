@@ -25,7 +25,11 @@
             "sortAscending": false
         },
         "searchFields": [
-            "full_name"
+            "full_name",
+            "email",
+            "phone",
+            "role_id_label",
+            "preferred_route_id_label"
         ]
     },
     "fields": [

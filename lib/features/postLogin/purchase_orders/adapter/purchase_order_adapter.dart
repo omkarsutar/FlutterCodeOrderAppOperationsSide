@@ -17,6 +17,8 @@ class PurchaseOrderAdapter implements EntityAdapter<ModelPurchaseOrder> {
         return entity.poShopId;
       case ModelPurchaseOrderFields.userComment:
         return entity.userComment;
+      case ModelPurchaseOrderFields.adminComment:
+        return entity.adminComment;
       case ModelPurchaseOrderFields.profitToShop:
         return entity.profitToShop;
       case ModelPurchaseOrderFields.poLat:
