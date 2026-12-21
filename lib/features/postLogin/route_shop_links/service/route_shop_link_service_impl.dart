@@ -23,13 +23,10 @@ class RouteShopLinkServiceImpl
     LoggerService logger, {
     SortingConfig? initialSorting,
   }) : super(client, logger) {
-    if (initialSorting != null) {
-      sortField = initialSorting.field;
-      sortAscending = initialSorting.sortAscending;
-    } else {
-      /* sortField = ModelRouteShopLinkFields.visitOrder;
-      sortAscending = true; */
-    }
+    // This module's list is a persisted visit sequence; its order must not
+    // depend on config initialization timing or creation timestamps.
+    sortField = ModelRouteShopLinkFields.visitOrder;
+    sortAscending = true;
   }
 
   @override
@@ -143,7 +140,8 @@ class RouteShopLinkServiceImpl
             .from(ModelRouteShopLinkFields.tableViewWithForeignKeyLabels)
             .select()
             .eq(ModelRouteShopLinkFields.routeId, routeId)
-            .order(sortField ?? createdAt, ascending: sortAscending);
+            .order(ModelRouteShopLinkFields.visitOrder, ascending: true)
+            .order(ModelRouteShopLinkFields.linkId, ascending: true);
 
         if (!controller.isClosed) {
           controller.add(data.map((e) => mapper.fromMap(e)).toList());
@@ -183,24 +181,26 @@ class RouteShopLinkServiceImpl
     return controller.stream;
   }
 
-  /* /// Fetches route shop links using the 'view_route_shop_links' View
+  /// Loads one route in the canonical visit order after a reorder save.
   Future<List<ModelRouteShopLink>> fetchByRouteId(String routeId) async {
-    // It is a View, so we query it like a table
     final List<dynamic> data = await client
         .from(ModelRouteShopLinkFields.tableViewWithForeignKeyLabels)
         .select()
         .eq(ModelRouteShopLinkFields.routeId, routeId)
-        .order(ModelRouteShopLinkFields.visitOrder, ascending: true);
+        .order(ModelRouteShopLinkFields.visitOrder, ascending: true)
+        .order(ModelRouteShopLinkFields.linkId, ascending: true);
 
-    return data.map((e) => mapper.fromMap(e)).toList();
-  } */
+    return data.map((row) => mapper.fromMap(row)).toList();
+  }
 
-  /// Reorders route shop links using server-side function
-  /// Returns the updated list of links for the route
-  Future<void> reorderRouteShopLink(String linkId, int newPosition) async {
+  /// Saves the complete visible sequence as one server-side operation.
+  Future<void> saveRouteShopLinkOrder(
+    String routeId,
+    List<String> orderedLinkIds,
+  ) async {
     await client.rpc(
-      'reorder_route_shop_links',
-      params: {'p_link_id': linkId, 'p_new_position': newPosition},
+      'save_route_shop_link_order',
+      params: {'p_route_id': routeId, 'p_link_ids': orderedLinkIds},
     );
   }
 }

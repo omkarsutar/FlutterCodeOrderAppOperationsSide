@@ -8,12 +8,14 @@ class RouteShopLinkListState {
   final String searchQuery;
   final String? selectedRouteId;
   final List<ModelRouteShopLink> localEntities;
+  final bool isReordering;
   final bool isSearchActive; // If we want to move this here too
 
   const RouteShopLinkListState({
     this.searchQuery = '',
     this.selectedRouteId,
     this.localEntities = const [],
+    this.isReordering = false,
     this.isSearchActive = false,
   });
 
@@ -21,12 +23,14 @@ class RouteShopLinkListState {
     String? searchQuery,
     String? selectedRouteId,
     List<ModelRouteShopLink>? localEntities,
+    bool? isReordering,
     bool? isSearchActive,
   }) {
     return RouteShopLinkListState(
       searchQuery: searchQuery ?? this.searchQuery,
       selectedRouteId: selectedRouteId ?? this.selectedRouteId,
       localEntities: localEntities ?? this.localEntities,
+      isReordering: isReordering ?? this.isReordering,
       isSearchActive: isSearchActive ?? this.isSearchActive,
     );
   }
@@ -46,7 +50,7 @@ class RouteShopLinkListController
   }
 
   void setRouteId(String? routeId) {
-    if (routeId == null) return;
+    if (routeId == null || state.isReordering) return;
     state = state.copyWith(
       selectedRouteId: routeId,
       localEntities: [], // Clear on new route
@@ -55,9 +59,9 @@ class RouteShopLinkListController
 
   /// Syncs local entities with data from the source/provider
   void setEntities(List<ModelRouteShopLink> entities) {
-    // Only update if the list content has actually changed or we are empty?
-    // For now, always sync to keep fresh data.
-    state = state.copyWith(localEntities: entities);
+    if (!state.isReordering) {
+      state = state.copyWith(localEntities: entities);
+    }
   }
 
   @override
@@ -68,14 +72,25 @@ class RouteShopLinkListController
     return previous.searchQuery != next.searchQuery ||
         previous.selectedRouteId != next.selectedRouteId ||
         previous.isSearchActive != next.isSearchActive ||
+        previous.isReordering != next.isReordering ||
         previous.localEntities != next.localEntities;
   }
 
   // Reorder logic
   Future<void> reorder(int oldIndex, int newIndex, String idField) async {
+    if (state.isReordering) return;
     if (newIndex > oldIndex) newIndex -= 1;
 
-    final currentList = state.localEntities;
+    final currentList = List<ModelRouteShopLink>.from(state.localEntities);
+    if (oldIndex < 0 ||
+        oldIndex >= currentList.length ||
+        newIndex < 0 ||
+        newIndex >= currentList.length ||
+        oldIndex == newIndex) {
+      return;
+    }
+    final routeId = state.selectedRouteId;
+    if (routeId == null) return;
     final originalList = List<ModelRouteShopLink>.from(currentList);
 
     // 1. Optimistic Update
@@ -89,21 +104,29 @@ class RouteShopLinkListController
       return entity.copyWith(visitOrder: index + 1);
     }).toList();
 
-    state = state.copyWith(localEntities: updatedList);
+    state = state.copyWith(localEntities: updatedList, isReordering: true);
 
-    // 2. Call Backend
-    final movedEntity = updatedList[newIndex];
     final adapter = ref.read(routeShopLinkAdapterProvider);
-    final linkId = adapter.getId(movedEntity, idField).toString();
-    final newPosition = newIndex + 1;
+    final linkIds = updatedList
+        .map((entity) => adapter.getId(entity, idField).toString())
+        .toList(growable: false);
+    final service = ref.read(routeShopLinkServiceProvider);
 
     try {
-      final service = ref.read(routeShopLinkServiceProvider);
-      await service.reorderRouteShopLink(linkId, newPosition);
+      await service.saveRouteShopLinkOrder(routeId, linkIds);
+      final saved = await service.fetchByRouteId(routeId);
+      state = state.copyWith(localEntities: saved, isReordering: false);
     } catch (e) {
-      // Revert on error
-      state = state.copyWith(localEntities: originalList);
-      rethrow; // Let UI handle error display
+      try {
+        final restored = await service.fetchByRouteId(routeId);
+        state = state.copyWith(localEntities: restored, isReordering: false);
+      } catch (_) {
+        state = state.copyWith(
+          localEntities: originalList,
+          isReordering: false,
+        );
+      }
+      rethrow;
     }
   }
 

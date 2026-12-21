@@ -143,6 +143,7 @@ class _RouteShopLinkListPageRiverpodState
                 padding: const EdgeInsets.only(right: 8),
                 child: RouteDropdown(
                   initialRouteId: listState.selectedRouteId,
+                  enabled: !listState.isReordering,
                   onRouteSelected: controller.setRouteId,
                 ),
               ),
@@ -251,7 +252,9 @@ class _RouteShopLinkListPageRiverpodState
                           );
                         }
 
-                        final bool canReorder = listState.searchQuery.isEmpty;
+                        final bool canReorder =
+                            listState.searchQuery.isEmpty &&
+                            !listState.isReordering;
 
                         return canReorder
                             ? ReorderableListView.builder(

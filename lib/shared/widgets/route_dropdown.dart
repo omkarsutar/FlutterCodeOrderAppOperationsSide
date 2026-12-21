@@ -7,12 +7,14 @@ class RouteDropdown extends ConsumerStatefulWidget {
   final void Function(String?) onRouteSelected;
   final String? initialRouteId;
   final bool allowAll;
+  final bool enabled;
 
   const RouteDropdown({
     super.key,
     required this.onRouteSelected,
     this.initialRouteId,
     this.allowAll = false,
+    this.enabled = true,
   });
 
   @override
@@ -90,12 +92,14 @@ class _RouteDropdownState extends ConsumerState<RouteDropdown> {
             dropdownColor: theme.colorScheme.surfaceContainer,
             borderRadius: BorderRadius.circular(12),
             items: items,
-            onChanged: (value) {
-              setState(() {
-                selectedRouteId = value;
-              });
-              widget.onRouteSelected(value);
-            },
+            onChanged: widget.enabled
+                ? (value) {
+                    setState(() {
+                      selectedRouteId = value;
+                    });
+                    widget.onRouteSelected(value);
+                  }
+                : null,
           ),
         );
       },
