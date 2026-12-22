@@ -54,8 +54,8 @@ class RouteShopLinksRoutesJson {
       streamProvider: routeShopLinksStreamProvider,
       entityByIdProvider: routeShopLinkByIdProvider,
       formProvider: routeShopLinkFormProvider,
-      customItemBuilder: (context, entity, adapter, onTap) =>
-          RouteShopLinkListTile(entity: entity, adapter: adapter, onTap: onTap),
+      customItemBuilder: (context, entity, adapter, _) =>
+          RouteShopLinkListTile(entity: entity, adapter: adapter),
       customListBuilder: (context, state) => RouteShopLinkListPageRiverpod(
         entityMeta: _config.entityMeta,
         fieldConfigs: _config.fields,
@@ -68,12 +68,8 @@ class RouteShopLinksRoutesJson {
         // Search settings
         searchFields: _config.listPage?.searchFields,
         // Custom Item Builder
-        customItemBuilder: (context, entity, adapter, onTap) =>
-            RouteShopLinkListTile(
-              entity: entity,
-              adapter: adapter,
-              onTap: onTap,
-            ),
+        customItemBuilder: (context, entity, adapter, _) =>
+            RouteShopLinkListTile(entity: entity, adapter: adapter),
       ),
       customViewBuilder: (context, entityId) =>
           RouteShopLinksViewPageRiverpod<ModelRouteShopLink>(

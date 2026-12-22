@@ -59,6 +59,9 @@ class ModelRouteShopLink {
         labelEntries[entry.key] = entry.value;
       }
     }
+    if (map.containsKey('shop_photo_url')) {
+      labelEntries['shop_photo_url'] = map['shop_photo_url'];
+    }
 
     return ModelRouteShopLink(
       linkId: map[ModelRouteShopLinkFields.linkId],

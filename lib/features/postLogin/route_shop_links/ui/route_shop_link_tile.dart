@@ -1,40 +1,23 @@
 import 'package:flutter/material.dart';
-import '../../../../core/utils/date_utils.dart';
+import 'package:go_router/go_router.dart';
+
 import '../../../../core/services/entity_service.dart';
+import '../../shops/shop_routes_json.dart';
 import '../model/route_shop_link_model.dart';
 
 class RouteShopLinkListTile extends StatelessWidget {
   final ModelRouteShopLink entity;
   final EntityAdapter<ModelRouteShopLink> adapter;
-  final VoidCallback? onTap;
-
   const RouteShopLinkListTile({
     super.key,
     required this.entity,
     required this.adapter,
-    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    String formatTs(dynamic v) {
-      if (v == null) return '';
-      if (v is DateTime) return formatTimestamp(v);
-      if (v is String) {
-        final parsed = DateTime.tryParse(v);
-        if (parsed != null) return formatTimestamp(parsed);
-      }
-      return v.toString();
-    }
-
-    // Extract values using adapter
-    final routeLabel =
-        adapter
-            .getLabelValue(entity, ModelRouteShopLinkFields.routeId)
-            ?.toString() ??
-        'Route not set';
     final shopLabel =
         adapter
             .getLabelValue(entity, ModelRouteShopLinkFields.shopId)
@@ -48,94 +31,89 @@ class RouteShopLinkListTile extends StatelessWidget {
             ?.toString() ??
         '-';
 
-    final updatedAt = formatTs(
-      adapter.getFieldValue(entity, ModelRouteShopLinkFields.updatedAt),
-    );
+    final photoUrl = entity.resolvedLabels['shop_photo_url'] as String?;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        onTap: entity.shopId == null
+            ? null
+            : () => context.pushNamed(
+                ShopsRoutesJson.viewRouteName,
+                pathParameters: {'id': entity.shopId!},
+              ),
         child: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Column(
+          // ReorderableListView places its drag handle on the trailing edge.
+          padding: const EdgeInsets.fromLTRB(8, 8, 44, 8),
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Row 1: Route + Shop
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(Icons.store, size: 16, color: theme.colorScheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          shopLabel,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  child: photoUrl != null && photoUrl.isNotEmpty
+                      ? Image.network(
+                          photoUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Icon(
+                            Icons.store,
+                            color: theme.colorScheme.onSurfaceVariant,
+                            size: 40,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        )
+                      : Icon(
+                          Icons.store,
+                          color: theme.colorScheme.onSurfaceVariant,
+                          size: 40,
                         ),
-                        if (shopsPrimaryRouteLabel.isNotEmpty)
-                          Text(
-                            "P Route: $shopsPrimaryRouteLabel",
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    'Visit Order: $visitOrder',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 8),
-
-              // Row 2: Visit Order
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.route,
-                    size: 16,
-                    color: theme.colorScheme.secondary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      routeLabel,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurface,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      shopLabel,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.primary,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-
-              // Row 3: Created / Updated timestamps
-              Text(
-                'Updated: $updatedAt',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontSize: 11,
+                    if (shopsPrimaryRouteLabel.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'P Route: $shopsPrimaryRouteLabel',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        'Visit Order: $visitOrder',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSecondaryContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
