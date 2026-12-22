@@ -81,15 +81,18 @@ class _PoActionsState extends ConsumerState<PoActions> {
 
       // Clickable map location URL
       String mapUrl = '';
-      if (shop?.shopLat != null && shop?.shopLong != null) {
+      final shortLocationUrl = shop?.shortShopLocationUrl?.trim();
+      final locationUrl = shop?.shopLocationUrl?.trim();
+      if (shortLocationUrl != null && shortLocationUrl.isNotEmpty) {
+        mapUrl = shortLocationUrl;
+      } else if (locationUrl != null && locationUrl.isNotEmpty) {
+        mapUrl = locationUrl;
+      } else if (shop?.shopLat != null && shop?.shopLong != null) {
         mapUrl =
             'https://www.google.com/maps/place/${shop!.shopLat},${shop.shopLong}';
       } else if (widget.entity.poLat != null && widget.entity.poLong != null) {
         mapUrl =
             'https://www.google.com/maps/place/${widget.entity.poLat},${widget.entity.poLong}';
-      } else if (shop?.shopLocationUrl != null &&
-          shop!.shopLocationUrl!.trim().isNotEmpty) {
-        mapUrl = shop.shopLocationUrl!.trim();
       } else if (shop?.shopAddress != null &&
           shop!.shopAddress!.trim().isNotEmpty) {
         mapUrl =
