@@ -252,12 +252,13 @@ class _RouteShopLinkListPageRiverpodState
                           );
                         }
 
-                        final bool canReorder =
-                            listState.searchQuery.isEmpty &&
-                            !listState.isReordering;
+                        final bool canReorder = listState.searchQuery.isEmpty;
 
                         return canReorder
                             ? ReorderableListView.builder(
+                                key: PageStorageKey<String>(
+                                  'route-shop-links-${listState.selectedRouteId}',
+                                ),
                                 padding: const EdgeInsets.only(bottom: 100),
                                 itemCount: filteredEntities.length,
                                 onReorder: (oldIndex, newIndex) => controller
