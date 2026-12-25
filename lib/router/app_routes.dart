@@ -18,6 +18,7 @@ class AppRoute {
   static const String cart = '/cart';
   static const String notifications = '/notifications';
   static const String notificationCampaigns = '/notification-campaigns';
+  static const String notificationAnalytics = '/notification-analytics';
   static const String unauthorized = '/unauthorized';
 
   // Route names for GoRouter named navigation
@@ -29,6 +30,7 @@ class AppRoute {
   static const String cartName = 'cart';
   static const String notificationsName = 'notifications';
   static const String notificationCampaignsName = 'notification-campaigns';
+  static const String notificationAnalyticsName = 'notification-analytics';
   static const String unauthorizedName = 'unauthorized';
 
   /// ============================================================================

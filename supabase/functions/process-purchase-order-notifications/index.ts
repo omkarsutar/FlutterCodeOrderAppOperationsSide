@@ -11,6 +11,7 @@ type PurchaseOrderDetails = {
   po_id: string;
   po_shop_id_label: string | null;
   po_route_id_label: string | null;
+  created_by: string | null;
 };
 
 type ServiceAccount = {
@@ -24,6 +25,22 @@ type FcmErrorBody = {
     message?: string;
     details?: Array<{ errorCode?: string }>;
   };
+};
+
+type PushDelivery = {
+  delivery_id: string;
+  user_id: string | null;
+  fcm_token: string;
+  status: 'pending' | 'sent' | 'failed';
+  attempt_count: number;
+  last_error: string | null;
+};
+
+type PushAttemptResult = {
+  invalidToken: boolean;
+  ineligible: boolean;
+  error?: string;
+  messageName?: string;
 };
 
 const maxAttempts = 5;
@@ -52,7 +69,7 @@ async function loadPurchaseOrderDetails(
   const poIds = [...new Set(events.map((event) => event.po_id))];
   const { data, error } = await client
     .from("view_purchase_orders")
-    .select("po_id, po_shop_id_label, po_route_id_label")
+    .select("po_id, po_shop_id_label, po_route_id_label, created_by")
     .in("po_id", poIds);
 
   if (error) {
@@ -167,7 +184,7 @@ async function sendFcmMessage(
   poId: string,
   shopName: string | null,
   routeName: string | null,
-): Promise<{ invalidToken: boolean; error?: string }> {
+): Promise<{ invalidToken: boolean; error?: string; messageName?: string }> {
   const notification = purchaseOrderNotificationContent(
     poId,
     shopName,
@@ -201,7 +218,10 @@ async function sendFcmMessage(
     },
   );
 
-  if (response.ok) return { invalidToken: false };
+  if (response.ok) {
+    const body = await response.json().catch(() => null) as { name?: string } | null;
+    return { invalidToken: false, messageName: body?.name };
+  }
 
   const body = await response.json().catch(() => null) as FcmErrorBody | null;
   const invalidToken = body?.error?.details?.some(
@@ -218,22 +238,17 @@ async function sendFcmMessage(
 async function updateEvent(
   client: ReturnType<typeof createClient>,
   event: NotificationEvent,
-  errors: string[],
+  status: 'pending' | 'sent' | 'failed',
+  errorText: string | null,
 ): Promise<void> {
-  const sent = errors.length === 0;
-  const status = sent
-    ? "sent"
-    : event.attempt_count >= maxAttempts
-    ? "failed"
-    : "pending";
   const { error } = await client
     .from("purchase_order_notification_outbox")
     .update({
       delivery_status: status,
       attempt_count: event.attempt_count,
-      last_error: sent ? null : errors.join("; ").slice(0, 4000),
+      last_error: errorText?.slice(0, 4000) ?? null,
       locked_at: null,
-      processed_at: sent ? new Date().toISOString() : null,
+      processed_at: status === 'pending' ? null : new Date().toISOString(),
     })
     .eq("event_id", event.event_id);
 
@@ -241,6 +256,25 @@ async function updateEvent(
     throw new Error(
       `Could not update notification event ${event.event_id}: ${error.message}`,
     );
+  }
+}
+
+async function loadPushDeliveries(
+  client: ReturnType<typeof createClient>,
+  eventId: string,
+): Promise<PushDelivery[]> {
+  const deliveries: PushDelivery[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await client
+      .from('purchase_order_push_deliveries')
+      .select('delivery_id, user_id, fcm_token, status, attempt_count, last_error')
+      .eq('event_id', eventId)
+      .order('delivery_id')
+      .range(offset, offset + pageSize - 1);
+    if (error) throw new Error(`Could not load push deliveries: ${error.message}`);
+    deliveries.push(...(data ?? []) as PushDelivery[]);
+    if ((data?.length ?? 0) < pageSize) return deliveries;
   }
 }
 
@@ -297,16 +331,30 @@ Deno.serve(async (request) => {
       claimedEvents,
     );
 
-    const { data: users, error: usersError } = await client
-      .from("users")
-      .select("user_id, rbac_roles!inner(role_name)")
-      .in("rbac_roles.role_name", ["admin", "salesperson"])
-      .eq("is_active", true);
-    if (usersError) {
-      throw new Error(`Could not load notification recipients: ${usersError.message}`);
+    const userIds: string[] = [];
+    for (let offset = 0; ; offset += 1000) {
+      const { data: users, error: usersError } = await client
+        .from("users")
+        .select("user_id, rbac_roles!inner(role_name)")
+        .in("rbac_roles.role_name", ["admin", "salesperson"])
+        .eq("is_active", true)
+        .order('user_id')
+        .range(offset, offset + 999);
+      if (usersError) {
+        throw new Error(`Could not load notification recipients: ${usersError.message}`);
+      }
+      userIds.push(...(users ?? []).map((user) => user.user_id as string));
+      if ((users?.length ?? 0) < 1000) break;
+    }
+    const recipientIdsByEventId = new Map<string, string[]>();
+    for (const event of claimedEvents) {
+      const creatorUserId = purchaseOrdersById.get(event.po_id)?.created_by ?? null;
+      const recipientIds = creatorUserId
+        ? userIds.filter((id) => id !== creatorUserId)
+        : userIds;
+      recipientIdsByEventId.set(event.event_id, recipientIds);
     }
 
-    const userIds = [...new Set((users ?? []).map((user) => user.user_id))];
     if (userIds.length > 0) {
       const notificationRows = claimedEvents.flatMap((event) => {
         const order = purchaseOrdersById.get(event.po_id);
@@ -315,7 +363,8 @@ Deno.serve(async (request) => {
           order?.po_shop_id_label ?? null,
           order?.po_route_id_label ?? null,
         );
-        return userIds.map((userId) => ({
+        const recipientIds = recipientIdsByEventId.get(event.event_id) ?? [];
+        return recipientIds.map((userId) => ({
           user_id: userId,
           event_id: event.event_id,
           po_id: event.po_id,
@@ -324,33 +373,63 @@ Deno.serve(async (request) => {
           body: content.body,
         }));
       });
-      const { error: notificationsError } = await client
-        .from("user_notifications")
-        .upsert(notificationRows, {
-          onConflict: "user_id,event_id",
-          ignoreDuplicates: true,
-        });
-      if (notificationsError) {
-        throw new Error(
-          `Could not save in-app notifications: ${notificationsError.message}`,
-        );
+      if (notificationRows.length > 0) {
+        const { error: notificationsError } = await client
+          .from("user_notifications")
+          .upsert(notificationRows, {
+            onConflict: "user_id,event_id",
+            ignoreDuplicates: true,
+          });
+        if (notificationsError) {
+          throw new Error(
+            `Could not save in-app notifications: ${notificationsError.message}`,
+          );
+        }
       }
     }
 
-    let tokens: string[] = [];
+    const tokensByUserId = new Map<string, string[]>();
     if (userIds.length > 0) {
-      const { data: devices, error: devicesError } = await client
-        .from("user_device_tokens")
-        .select("fcm_token")
-        .in("user_id", userIds);
-      if (devicesError) {
-        throw new Error(`Could not load device tokens: ${devicesError.message}`);
+      for (let offset = 0; ; offset += 1000) {
+        const { data: devices, error: devicesError } = await client
+          .from("user_device_tokens")
+          .select("user_id, fcm_token")
+          .in("user_id", userIds)
+          .order('fcm_token')
+          .range(offset, offset + 999);
+        if (devicesError) {
+          throw new Error(`Could not load device tokens: ${devicesError.message}`);
+        }
+        for (const device of devices ?? []) {
+          const uid = device.user_id as string;
+          const token = device.fcm_token as string;
+          const existing = tokensByUserId.get(uid) ?? [];
+          existing.push(token);
+          tokensByUserId.set(uid, existing);
+        }
+        if ((devices?.length ?? 0) < 1000) break;
       }
-      tokens = (devices ?? []).map((device) => device.fcm_token as string);
     }
 
-    if (tokens.length === 0) {
-      for (const event of claimedEvents) {
+    let accessToken: string | null = null;
+    let sent = 0;
+    let retried = 0;
+    let failed = 0;
+
+    for (const event of claimedEvents) {
+      const recipientIds = recipientIdsByEventId.get(event.event_id) ?? [];
+      const { error: initError } = await client.rpc(
+        'initialize_purchase_order_push_deliveries',
+        { p_event_id: event.event_id },
+      );
+      if (initError) throw new Error(`Could not initialize push deliveries: ${initError.message}`);
+      const deliveries = await loadPushDeliveries(client, event.event_id);
+      if (deliveries.length === 0 && recipientIds.length === 0) {
+        await updateEvent(client, event, 'sent', null);
+        sent += 1;
+        continue;
+      }
+      if (deliveries.length === 0) {
         const { error } = await client
           .from("purchase_order_notification_outbox")
           .update({
@@ -367,56 +446,74 @@ Deno.serve(async (request) => {
             `Could not release notification event ${event.event_id}: ${error.message}`,
           );
         }
+        retried += 1;
+        continue;
       }
 
-      return jsonResponse(200, {
-        claimed: claimedEvents.length,
-        sent: 0,
-        retried: claimedEvents.length,
-        failed: 0,
-      });
-    }
-
-    const accessToken = await getFcmAccessToken(serviceAccount);
-    let sent = 0;
-    let retried = 0;
-    let failed = 0;
-
-    for (const event of claimedEvents) {
-      const eventErrors: string[] = [];
-      for (let offset = 0; offset < tokens.length; offset += 50) {
-        const batch = tokens.slice(offset, offset + 50);
+      const pending = deliveries.filter((delivery) => delivery.status === 'pending');
+      if (pending.length > 0) accessToken ??= await getFcmAccessToken(serviceAccount);
+      for (let offset = 0; offset < pending.length; offset += 50) {
+        const batch = pending.slice(offset, offset + 50);
         const results = await Promise.all(
-          batch.map(async (token) => ({
-            token,
-            result: await sendFcmMessage(
-              serviceAccount.project_id,
-              accessToken,
-              token,
-              event.po_id,
-              purchaseOrdersById.get(event.po_id)?.po_shop_id_label ?? null,
-              purchaseOrdersById.get(event.po_id)?.po_route_id_label ?? null,
-            ),
-          })),
+          batch.map(async (delivery): Promise<{ delivery: PushDelivery; result: PushAttemptResult }> => {
+            const eligible = delivery.user_id !== null &&
+              recipientIds.includes(delivery.user_id) &&
+              (tokensByUserId.get(delivery.user_id) ?? []).includes(delivery.fcm_token);
+            if (!eligible) {
+              return { delivery, result: { invalidToken: false, ineligible: true,
+                error: 'Recipient or device is no longer eligible.' } };
+            }
+            try {
+              const result = await sendFcmMessage(
+                serviceAccount.project_id, accessToken!, delivery.fcm_token, event.po_id,
+                purchaseOrdersById.get(event.po_id)?.po_shop_id_label ?? null,
+                purchaseOrdersById.get(event.po_id)?.po_route_id_label ?? null,
+              );
+              return { delivery, result: { ...result, ineligible: false } };
+            } catch (error) {
+              return { delivery, result: { invalidToken: false, ineligible: false,
+                error: error instanceof Error ? error.message : String(error) } };
+            }
+          }),
         );
 
-        for (const { token, result } of results) {
+        await Promise.all(results.map(async ({ delivery, result }) => {
+          const attempts = delivery.attempt_count + (result.ineligible ? 0 : 1);
+          const status = !result.error ? 'sent'
+            : result.invalidToken || result.ineligible || attempts >= maxAttempts ? 'failed'
+            : 'pending';
+          const errorText = result.error?.replaceAll(delivery.fcm_token, '[redacted]').slice(0, 4000) ?? null;
+          const { error: saveError } = await client
+            .from('purchase_order_push_deliveries')
+            .update({
+              status, attempt_count: attempts, last_error: errorText,
+              accepted_at: status === 'sent' ? new Date().toISOString() : null,
+              fcm_message_name: result.messageName ?? null,
+            })
+            .eq('delivery_id', delivery.delivery_id);
+          if (saveError) throw new Error(`Could not save push result: ${saveError.message}`);
+          delivery.status = status;
+          delivery.attempt_count = attempts;
+          delivery.last_error = errorText;
           if (result.invalidToken) {
             const { error } = await client
               .from("user_device_tokens")
               .delete()
-              .eq("fcm_token", token);
-            if (error) eventErrors.push(`Could not remove stale token: ${error.message}`);
-          } else if (result.error) {
-            eventErrors.push(result.error);
+              .eq("fcm_token", delivery.fcm_token)
+              .eq('user_id', delivery.user_id);
+            if (error) console.error('Could not remove stale token:', error.message);
           }
-        }
+        }));
       }
 
-      await updateEvent(client, event, eventErrors);
-      if (eventErrors.length === 0) {
+      const remaining = deliveries.some((delivery) => delivery.status === 'pending');
+      const failures = deliveries.filter((delivery) => delivery.status === 'failed');
+      const status = remaining ? 'pending' : failures.length > 0 ? 'failed' : 'sent';
+      await updateEvent(client, event, status, failures[0]?.last_error ??
+        (remaining ? 'Some device sends will be retried.' : null));
+      if (status === 'sent') {
         sent += 1;
-      } else if (event.attempt_count >= maxAttempts) {
+      } else if (status === 'failed') {
         failed += 1;
       } else {
         retried += 1;

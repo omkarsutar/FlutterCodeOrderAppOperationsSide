@@ -6,6 +6,13 @@ type Campaign = {
   body: string;
   campaign_type: "delivery_reminder" | "offer";
   route_id: string;
+  destination_type:
+    | "default"
+    | "products"
+    | "category"
+    | "product"
+    | "notification_history";
+  destination_value: string | null;
 };
 
 type FcmErrorBody = {
@@ -140,15 +147,27 @@ async function sendPush(
       body: JSON.stringify({
         message: {
           token,
+          notification: {
+            title: campaign.title,
+            body: campaign.body,
+          },
           data: {
             notification_type: campaign.campaign_type,
             campaign_id: campaign.campaign_id,
             route_id: campaign.route_id,
+            destination_type: campaign.destination_type,
+            destination_value: campaign.destination_value ?? "",
             title: campaign.title,
             body: campaign.body,
           },
           android: {
             priority: "HIGH",
+            notification: {
+              channel_id: "retailer_announcements",
+              icon: "ic_notification",
+              color: "#143D8D",
+              tag: campaign.campaign_id,
+            },
           },
         },
       }),

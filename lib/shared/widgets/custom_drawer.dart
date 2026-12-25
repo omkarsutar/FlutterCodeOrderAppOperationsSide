@@ -210,6 +210,17 @@ class CustomDrawer extends ConsumerWidget {
                 'manager',
               ].contains(rbacService.roleName?.toLowerCase()))
             ListTile(
+              leading: const Icon(Icons.analytics_outlined),
+              title: const Text('Notification Analytics'),
+              onTap: () => context.goNamed(AppRoute.notificationAnalyticsName),
+            ),
+
+          if (isLoggedIn &&
+              [
+                'admin',
+                'manager',
+              ].contains(rbacService.roleName?.toLowerCase()))
+            ListTile(
               leading: const Icon(Icons.campaign),
               title: const Text('Retailer Notifications'),
               onTap: () => context.goNamed(AppRoute.notificationCampaignsName),
